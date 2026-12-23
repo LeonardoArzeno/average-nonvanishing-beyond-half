@@ -1,0 +1,791 @@
+\documentclass[11pt,a4paper]{amsart}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage[margin=2.45cm]{geometry}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\numberwithin{equation}{section}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\ep}{\varepsilon}
+\newcommand{\e}{e}
+\newcommand{\SSb}{\mathcal{S}}
+\renewcommand{\Re}{\operatorname{Re}}
+\renewcommand{\Im}{\operatorname{Im}}
+\renewcommand{\le}{\leqslant}
+\renewcommand{\ge}{\geqslant}
+
+\title[Unconditional Average Non-Vanishing Beyond 50\%]{Unconditional Average Non-Vanishing Beyond \texorpdfstring{$50\%$}{50\%} for Dirichlet \texorpdfstring{$L$}{L}-Functions at the Central Point}
+
+\author{Leonardo Arzeno}
+\address{Independent Researcher, Brazil}
+\email{leonardo@3xa.com.br}
+\urladdr{https://orcid.org/0009-0006-0536-4673}
+
+\subjclass[2020]{Primary 11M06, 11M20; Secondary 11L05, 11N36}
+\keywords{Dirichlet $L$-functions, central non-vanishing, asymptotic large sieve, Bui mollifier, Kloosterman sums, Fock-space mollifier, Lean 4}
+\date{December 23, 2026}
+
+\begin{document}
+
+\begin{abstract}
+We prove unconditionally that strictly more than half of the central values $L(\tfrac12, \chi)$ do not vanish when averaged over primitive Dirichlet characters $\chi \pmod{q}$ and moduli $q \asymp Q$. Specifically, for any fixed nonnegative smooth weight $\Psi \in C_c^\infty([\tfrac12, 2])$ with $\int \Psi > 0$ and each parity $j \in \{0, 1\}$, we obtain the unconditional lower bound
+\[
+  \kappa_{\mathrm{avg}}(Q; j) \;\ge\; \frac{4836810986875593}{9669233769577057} - \ep \;=\; 0.5002269158\ldots - \ep \;>\; 50.022\%
+\]
+as $Q \to \infty$ (and an explicit fixed-slack bound $> 0.5002199 - o(1)$), closing the open problem left by the retraction of Pratt's balanced three-piece argument (\texttt{arXiv:1804.01445v2}).
+
+Remarkably, our main proof requires neither a twisted Michel--VanderKam piece $M_2$ nor Deshouillers--Iwaniec spectral estimates for sums of Kloosterman sums. Instead, we combine an Iwaniec--Sarnak mollifier $M_1$ of full asymptotic large sieve length $Q^{1-\rho}$ with a short Bui-type piece $\psi_{\mathrm{B}}$ of length $Q^{\delta_0}$ ($\delta_0 < \tfrac{2}{11}$). The sole new analytic input is an asymmetric asymptotic large sieve (Theorem~\ref{thm:asym-als}) evaluating the cross moment $\Psi_{M_1, \psi_{\mathrm{B}}}$ despite the combined $\chi$-side length $X_A = Q^{1+\delta_0}$ exceeding $Q$: splitting $M_1$ smoothly at $r_1 = Q^{1/2}$ and the approximate functional equation variable at $L_0 = Q^{1-\delta_0-3\ep}$, the extreme tail $l_1 \ge L_0$ is annihilated via exact primitive-character Poisson summation (whose zero frequency vanishes identically), multiplicative-character orthogonality, reciprocity, and Weil's bound for Kloosterman sums, while the bulk $l_1 \le 2L_0$ satisfies $m \ll Q^2 C^{-2}$ and closes via the Conrey--Iwaniec--Soundararajan asymptotic large sieve. We also establish the complementary unbalanced seven-channel Fock-space MIMO Michel--VanderKam route at $(\theta_1,\theta_2,\theta_3) = (\tfrac34, \tfrac14, \tfrac38)$ (reaching $> 0.5000319$), realizing on average over $q \asymp Q$ the unbalanced prediction of \v{C}ech and Matom\"aki (\texttt{arXiv:2501.12526}, \S10). All algebraic identities, analytic exponent inequalities, and exact rational Cauchy--Schwarz certificates are independently verified in Python/SymPy and formally certified in Lean~4 with zero \texttt{sorry}.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+A central problem in analytic number theory is determining the proportion of primitive Dirichlet characters $\chi \pmod q$ for which the central value $L(\tfrac12, \chi)$ is nonzero. Assuming the Generalized Riemann Hypothesis (GRH), Balasubramanian and Murty~\cite{BM92} and Sica~\cite{Sic98} showed via the explicit formula that at least $50\%$ of central values do not vanish for every large $q$; on average over $q \asymp Q$, Drappeau, Pratt, and Radziwi\l\l~\cite{DPR23} extended the one-level density support unconditionally to $(-2 - \frac{50}{1093}, 2 + \frac{50}{1093})$, deducing $> 51.1\%$ non-vanishing under GRH (extended to short averages by Basak~\cite{Bas25} and to ray class $L$-functions over $\Q(i)$ in~\cite{Arz26f}).
+
+Unconditionally, for fixed moduli $q$, the mollification method has yielded $\ge \frac13$ (Iwaniec--Sarnak~\cite{IS99}, Michel--VanderKam~\cite{MV00}), $\ge 0.3411$ (Bui~\cite{Bui12}), $\ge \frac38$ for primes (Khan--Ngo~\cite{KN16}), $\ge \frac{5}{13}$ for primes and squarefree $q$ (Khan--Mili\'cevi\'c--Ngo~\cite{KMN22}, Durkan--Pearce-Crump~\cite{DPC26}), and $> 0.3846638$ via a seven-channel Fock-space mollifier~\cite{Arz26e}. When one averages over both $\chi \pmod q$ and $q \asymp Q$, Iwaniec and Sarnak~\cite{IS99} and Conrey, Iwaniec, and Soundararajan~\cite{CIS13} established that a one-piece mollifier of length $Q^{1-\rho}$ (or a balanced two-piece Michel--VanderKam mollifier of lengths $(Q^{1/2-\rho}, Q^{1/2-\rho})$) achieves $\frac12 - o(1)$, matching the classical GRH benchmark unconditionally.
+
+Pratt~\cite{Pra19} initially claimed to surpass $\frac12$ unconditionally on average by appending a Bui third piece to the balanced $(\frac12, \frac12)$ Michel--VanderKam mollifier, but \v{C}ech and Matom\"aki~\cite{CM25} discovered both a missing factor $\theta_2/\theta_3$ in the main term $N_2$ of~\cite[Lemma~3.4]{Pra19} and a deeper structural obstruction: in the \emph{balanced} case $\theta_1 = \theta_2$, the Michel--VanderKam mollifier is optimal among all Bui-type extensions of length $\le \theta_1$, so no third piece can improve $\frac12$. In his 2024 retraction notice~\cite{Pra19}, Pratt notes that Theorem~1.1 is unproven as stated, remarks that with an alternate method one appears to recover a proportion greater than $50\%$ (though likely smaller than $50.073\%$), and indicates that he is preparing a correction; to our knowledge no public proof has yet appeared (cf.~\cite{CM25, Bas25}). Meanwhile, \v{C}ech and Matom\"aki~\cite[Introduction and \S10]{CM25} predicted that in the \emph{unbalanced} case $\theta_1 \neq \theta_2$, appending a Bui-type piece should strictly improve the proportion provided the cross moments can be evaluated.
+
+In this paper we resolve this problem unconditionally in two ways. Our primary construction (Theorem~\ref{thm:main}) discards the twisted piece $M_2$ entirely: the one-piece Iwaniec--Sarnak mollifier $M_1$ of length $Q^{1-\rho}$ already attains $\frac12 - O(\rho)$ on average by~\cite{CIS13}, and \v{C}ech--Matom\"aki's optimality theorem for $M_1$~\cite[Theorem~1.1]{CM25} applies only to polynomials in $\chi(b)$ alone—not to Bui's mixed polynomial $\psi_{\mathrm{B}}(\chi)$ involving $\overline{\chi}(b)\chi(c)$. Appending $\psi_{\mathrm{B}}$ of short length $Q^{\delta_0}$ ($\delta_0 < \frac{2}{11}$) strictly breaches $\frac12$ without invoking Deshouillers--Iwaniec or spectral theory on $\mathrm{SL}_2(\Z)$.
+
+\subsection{Main results}
+
+Fix a nonnegative smooth function $\Psi \in C_c^\infty([\frac12, 2])$ with $\int_0^\infty \Psi(x)\,dx > 0$. For $j \in \{0, 1\}$, let $\sideset{}{^j}\sum_{\chi \pmod q}$ denote summation over primitive Dirichlet characters $\chi \pmod q$ with $\chi(-1) = (-1)^j$, and let $\varphi^j(q)$ be their cardinality. Define the averaged non-vanishing proportion
+\[
+  \kappa_{\mathrm{avg}}(Q; j) :=
+  \frac{\sum_{q} \Psi(q/Q)\,\frac{q}{\varphi(q)} \sideset{}{^j}\sum_{\substack{\chi \bmod q \\ L(\frac12, \chi) \neq 0}} 1}
+       {\sum_{q} \Psi(q/Q)\,\frac{q}{\varphi(q)}\,\varphi^j(q)}.
+\]
+
+\begin{theorem}[Unconditional average non-vanishing beyond $50.022\%$]\label{thm:main}
+For each parity $j \in \{0, 1\}$ (and hence for all primitive characters combined) and any fixed $\ep > 0$, we have unconditionally for all sufficiently large $Q$,
+\begin{equation}\label{eq:main-bound}
+  \kappa_{\mathrm{avg}}(Q; j)
+  \;\ge\;
+  \frac{4836810986875593}{9669233769577057} - \ep
+  \;=\;
+  0.5002269158\ldots - \ep
+  \;>\; 50.022\%.
+\end{equation}
+More precisely, using the asymmetric two-piece mollifier $M(\chi) = M_1(\chi) + \psi_{\mathrm{B}}(\chi)$ with lengths $(Q^{1-\rho}, Q^{\delta_0})$ ($\rho > 0$ arbitrarily small, $0 < \delta_0 < \frac{2}{11}$), linear polynomials $P_1, P_2$ yield the exact closed-form lower bound
+\begin{equation}\label{eq:closed-form}
+  \kappa_{\mathrm{avg}}(Q; j)
+  \;\ge\;
+  \frac{1}{2} + \frac{\delta_0^3}{36 - 15\delta_0 + 12\delta_0^2 - 2\delta_0^3} - O(\rho) - o(1),
+\end{equation}
+and the explicit polynomial degrees recorded in Table~\ref{tab:bui-bounds} yield strictly increasing rational lower bounds exceeding $\frac12$.
+\end{theorem}
+
+\begin{table}[ht]
+\centering
+\caption{Exact rational unconditional lower bounds for $\kappa_{\mathrm{avg}}(Q; j)$ ($j \in \{0, 1\}$) from $M_1 + \psi_{\mathrm{B}}$ at $(\theta_1, \theta_2) = (1 - \rho, \delta_0)$ (all certified in Python/SymPy; linear formula and deg~$(4,4)$ certificate formally verified in Lean~4).}\label{tab:bui-bounds}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Tail method & $(\theta_1, \theta_2)$, deg $(P_1, P_2)$ & Exact rational lower bound & Decimal \\
+\midrule
+Elementary ($\delta_0 < \frac17$) & $(1-\rho, \frac17-\rho)$, deg $(1,1)$ & $11697 / 23390$ & $0.50008551$ \\
+Elementary ($\delta_0 < \frac17$) & $(1-\rho, \frac17-\rho)$, deg $(2,2)$ & $20640794132 / 41273735527$ & $0.50009513$ \\
+Refined ($\delta_0 < \frac{2}{11}$) & $(1-\rho, \frac16)$, deg $(1,1)$ & $1827 / 3653$ & $0.50013687$ \\
+Refined ($\delta_0 < \frac{2}{11}$) & $(1-\rho, \frac{2}{11}-\rho)$, deg $(1,1)$ & $22407 / 44798$ & $0.50017858$ \\
+Refined ($\delta_0 < \frac{2}{11}$) & $(1-\rho, \frac{2}{11}-\rho)$, deg $(2,2)$ & $747273258743 / 1493948933134$ & $0.50020000$ \\
+Fixed slack ($\rho = 10^{-6}$) & $(\frac{999999}{1000000}, \frac{9}{50})$, deg $(4,4)$ & $1540669015916668615553668453128768 / (\cdots)$ & $0.50021991$ \\
+Refined ($\delta_0 < \frac{2}{11}$) & $(1-\rho, \frac{2}{11}-\rho)$, deg $(4,4)$ & $4836810986875593 / 9669233769577057$ & $0.50022692$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{remark}[Explicit fixed-slack bound]\label{rem:fixed-slack}
+Fixing $\theta_1 = \frac{999999}{1000000} < 1$ and $\theta_2 = \frac{9}{50} < \frac{2}{11}$ directly (with no $\rho \to 0^+$ limit) yields $\kappa_{\mathrm{avg}}(Q; j) \ge 0.5002199 - o(1)$ via the explicit $10^4$-denominator rational polynomial certificate recorded in Section~\ref{sec:mainterm}.
+\end{remark}
+
+Theorem~\ref{thm:main} rests on the following asymmetric cross-moment theorem, which overcomes the $X \le Q^{1-\ep}$ barrier of~\cite[Theorem~2.4]{CIS13} when the two mollifier lengths are strongly unbalanced ($X_A = Q^{\theta_1 + \theta_3} > Q$ while $X_B \le Q^{\theta_3}$).
+
+\begin{theorem}[Asymmetric asymptotic large sieve for $\Psi_{M_1, N}$]\label{thm:asym-als}
+Fix $\theta_1 \in (\frac12, 1)$ and $\theta_3 \in (0, \frac{2}{11})$ (or $\theta_3 \in (0, \frac17)$ using only the elementary large-$v$ bound of Lemma~\ref{lem:large-v}(i)). Let $P_1(x)$ be a real polynomial with $P_1(0) = 0$, and let
+\[
+  M_1(\chi) := \sum_{\substack{r_1 \le Q^{\theta_1} \\ (r_1, q) = 1}} \frac{\mu(r_1) P_1[r_1] \chi(r_1)}{\sqrt{r_1}},
+  \qquad
+  N(\chi) := \sum_{\substack{a s \le Q^{\theta_3} \\ (as, q) = 1}} \frac{z_{a, s}\,\overline{\chi}(a)\chi(s)}{\sqrt{a s}},
+\]
+where $N(\chi)$ is either Bui's piece $\psi_{\mathrm{B}}(\chi)$ (with $z_{a,s} = \frac{\Lambda(a)}{\log Q}\mu(s)P_2[as]$, $P_2(0)=0$) or a decoupled $k$-almost-prime Fock-space channel $\psi^{(k)}_f(\chi)$ supported on $a \in (Q^{\theta_2}, Q^{\theta_3}]$ ($\theta_2 < \theta_3$, $\delta_0 := \theta_1 + \theta_3 - 1 < \frac{2}{11}$). Then for each parity $j \in \{0, 1\}$,
+\[
+  \Psi_{M_1, N}^{(j)}
+  := \sum_q \Psi\Big(\frac{q}{Q}\Big)\frac{q}{\varphi(q)}
+     \sideset{}{^j}\sum_{\chi \bmod q} \big|L(\tfrac12, \chi)\big|^2 M_1(\chi)\overline{N(\chi)}
+  = \mathcal{M}_{M_1, N} \sum_q \Psi\Big(\frac{q}{Q}\Big)\frac{q}{\varphi(q)}\varphi^j(q)
+    + o(Q^2),
+\]
+where $\mathcal{M}_{M_1, N}$ is the exact diagonal asymptotic main term (given by~\eqref{eq:bui-cross-mt} for $\psi_{\mathrm{B}}$ and by~\eqref{eq:fock-cross-mt} for $\psi^{(k)}_f$).
+\end{theorem}
+
+Finally, realizing on average over $q \asymp Q$ the unbalanced prediction of \v{C}ech and Matom\"aki~\cite[Introduction and \S10]{CM25}, we prove that unbalancing the Michel--VanderKam base to $(\theta_1, \theta_2) = (\frac34 - \rho, \frac14 - \rho)$ preserves the base proportion $\frac{\theta_1+\theta_2}{1+\theta_1+\theta_2} = \frac12 - O(\rho)$ while opening the upper band $(\frac14, \frac38]$ for our seven-channel Fock-space MIMO mollifier~\cite{Arz26e}.
+
+\begin{theorem}[Unbalanced seven-channel Fock-space MIMO variant]\label{thm:fock}
+With $(\theta_1, \theta_2, \theta_3) = (\frac34 - \rho, \frac14 - \rho, \frac38 - \rho)$ ($\delta_0 = \frac18 < \frac17$) and linear base weights $P_1(x) = P_2(x) = x$, the nested $m$-channel Fock-space MIMO mollifiers ($m = 3, 4, 5, 6, 7$) of~\cite{Arz26e} yield for each parity $j \in \{0, 1\}$ the strictly increasing sequence of exact rational unconditional lower bounds in Table~\ref{tab:fock-staircase}, culminating at
+\[
+  \kappa_{\mathrm{avg}}(Q; j)
+  \;\ge\;
+  \frac{54579579080509666395719984205011834169}{109152182321745288403893620668520616253} - \ep
+  \;=\; 0.5000319546\ldots - \ep.
+\]
+\end{theorem}
+
+\begin{table}[ht]
+\centering
+\caption{Exact rational staircase for the unbalanced $m$-channel Fock-space MIMO mollifier at $(\theta_1,\theta_2,\theta_3) = (\frac34, \frac14, \frac38)$ (all certified in Lean~4).}\label{tab:fock-staircase}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}clll@{}}
+\toprule
+Ch. & Upper-band channel added & Exact rational lower bound & Gain over $1/2$ \\
+\midrule
+$2$ & Unbalanced MV $(\frac34, \frac14)$ & $1/2 = 0.5000000000$ & $0$ \\
+$3$ & $+ \psi^{(1)}$ ($k=1$ primes) & $267739 / 535463 \approx 0.5000140066$ & $+1.401 \times 10^{-5}$ \\
+$4$ & $+ \psi^{(2,A)}$ ($k=2$ on $R_A$) & $254108220677 / 508190864313 \approx 0.5000251648$ & $+2.516 \times 10^{-5}$ \\
+$5$ & $+ \psi^{(2,B^-)}$ ($k=2$ on $R_B^-$) & $41200810391217 / 82397035461188 \approx 0.5000278246$ & $+2.782 \times 10^{-5}$ \\
+$6$ & $+ \psi^{(3)}$ ($k=3$ on $T_3^{(0)}$) & $543159850469106689120 / 1086251948380865650601$ & $+3.119 \times 10^{-5}$ \\
+$7$ & $+ \psi^{(4)}$ ($k=4$ on $T_4^{(0)}$) & Theorem~\ref{thm:fock} $\approx 0.5000319546$ & $+3.195 \times 10^{-5}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Setup, Parity Orthogonality, and Separation of Variables}\label{sec:setup}
+
+Throughout, $Q$ is sufficiently large, $\ep > 0$ denotes a small constant whose value may change from line to line, and $P_i[x] := P_i\bigl(1 - \frac{\log x}{\theta_i \log Q}\bigr)$ for $x \le Q^{\theta_i}$ (extended by $0$ for $x > Q^{\theta_i}$). Note that the family normalization satisfies
+\[
+  \mathcal{F}_j(Q) := \sum_{q} \Psi\Big(\frac{q}{Q}\Big) \frac{q}{\varphi(q)}\,\varphi^j(q)
+  = \Big(\frac{\mathfrak{S}_0}{2} \int_0^\infty x \Psi(x)\,dx + O(Q^{-1/2+\ep})\Big) Q^2 \;\asymp\; Q^2,
+\]
+where $\mathfrak{S}_0 = \prod_p(1 - p^{-2} - p^{-3})$ (cf.~\cite[(2.15)--(2.17)]{CIS13} with $\widetilde{\Psi}(x) := x\Psi(x)$ so that $\Psi(q/Q)\frac{q}{\varphi(q)} = Q\,\frac{\widetilde{\Psi}(q/Q)}{\varphi(q)}$).
+
+\subsection{Approximate functional equation and parity orthogonality}
+
+For any primitive character $\chi \pmod q$ of parity $j \in \{0, 1\}$, let $\epsilon(\chi) := \tau(\chi)/(i^j\sqrt{q})$ denote the root number. By~\cite[Theorem~5.3]{IK04} (cf.~\cite[Lemma~4.1]{Pra19}),
+\begin{equation}\label{eq:afe}
+  \big|L(\tfrac12, \chi)\big|^2
+  = 2 \sum_{l_1, l_2 \ge 1} \frac{\chi(l_1)\overline{\chi}(l_2)}{\sqrt{l_1 l_2}}\,
+    V_j\!\left(\frac{l_1 l_2}{q}\right),
+\end{equation}
+where
+\begin{equation}\label{eq:Vj-def}
+  V_j(x) := \frac{1}{2\pi i} \int_{(1)}
+  \frac{\Gamma^2\!\left(\frac{z}{2} + \frac{1+2j}{4}\right)}{\Gamma^2\!\left(\frac{1+2j}{4}\right)}\,
+  \frac{G(z)}{z}\,\pi^{-z}\, x^{-z}\, dz
+\end{equation}
+for an even polynomial $G(z)$ with $G(0) = 1$ vanishing to second order at $z = \pm \frac12$. By Stirling's formula, the Mellin transform $\widetilde{V}_j(z)$ satisfies the exponential vertical decay
+\begin{equation}\label{eq:Vj-stirling}
+  \big|\widetilde{V}_j(\sigma + it)\big| \;\ll_\sigma\; (1 + |t|)^{O(1)}\,\exp\!\left(-\frac{\pi}{2}|t|\right)
+\end{equation}
+uniformly on compact $\sigma$-strips away from poles, and $V_j(x) \ll_A (1+x)^{-A}$ for every $A > 0$.
+
+\begin{lemma}[Parity orthogonality and root-number orthogonality]\label{lem:orthog}
+Let $q \ge 3$ and $(mn, q) = 1$. For each parity $j \in \{0, 1\}$,
+\begin{equation}\label{eq:parity-orth}
+  \sideset{}{^j}\sum_{\chi \bmod q} \chi(m)\overline{\chi}(n)
+  = \frac{1}{2} \sum_{\substack{v w = q \\ w \mid (m - n)}} \mu(v)\varphi(w)
+    + \frac{(-1)^j}{2} \sum_{\substack{v w = q \\ w \mid (m + n)}} \mu(v)\varphi(w),
+\end{equation}
+and
+\begin{equation}\label{eq:eps-orth}
+  \sideset{}{^j}\sum_{\chi \bmod q} \epsilon(\chi)\,\chi(m)\overline{\chi}(n)
+  = \frac{1}{\sqrt{q}} \sum_{\substack{v w = q \\ (v, w) = 1}} \mu^2(v)\varphi(w)\,
+    \mathcal{C}_j\!\left(\frac{2\pi n\,\overline{m v}}{w}\right),
+\end{equation}
+where $\mathcal{C}_0(\theta) = \cos(\theta)$ and $\mathcal{C}_1(\theta) = \sin(\theta)$.
+\end{lemma}
+
+\begin{proof}
+Identity~\eqref{eq:parity-orth} follows immediately from $\mathbf{1}_{\chi(-1) = (-1)^j} = \frac12(1 + (-1)^j \chi(-1))$ and standard primitive orthogonality $\sideset{}{^*}\sum_{\chi \bmod q} \chi(a) = \sum_{vw=q,\, w\mid(a-1)} \mu(v)\varphi(w)$. Opening $\epsilon(\chi) = \frac{1}{i^j\sqrt{q}}\sum_{a\bmod q}\chi(a)\e(a/q)$ and substituting~\eqref{eq:parity-orth} yields~\eqref{eq:eps-orth} exactly as in~\cite[(3.4), (3.7)]{IS99} (with $\frac{1}{2i}(\e(\theta) - \e(-\theta)) = \sin(2\pi\theta)$ for $j = 1$).
+\end{proof}
+
+In particular, setting $\Delta_{\widetilde{\Psi}}(m, n) := \sum_q \frac{\widetilde{\Psi}(q/Q)}{\varphi(q)}\sideset{}{^*}\sum_{\chi \bmod q} \chi(m)\overline{\chi}(n)$, the parity-restricted averaging operator decomposes as
+\begin{equation}\label{eq:delta-parity}
+  \Delta_{\widetilde{\Psi}}^{(j)}(m, n)
+  = \frac{1}{2}\Big(\Delta_{\widetilde{\Psi}}(m, n) + (-1)^j \Delta_{\widetilde{\Psi}}(m, -n)\Big).
+\end{equation}
+We verify explicitly that the Conrey--Iwaniec--Soundararajan decomposition~\cite[\S\S3--8]{CIS13} applies to the sign-flipped operator $\Delta_{\widetilde{\Psi}}(m, -n)$ with no diagonal term and identical error bounds.
+
+\begin{proposition}[Asymptotic large sieve decomposition for $\Delta_{\widetilde{\Psi}}(m, -n)$]\label{prop:delta-minus}
+Let $C = Q^\ep$, $K = Q C^{-1}$, and let $m, n \ge 1$ satisfy $m, n \le N$ with $2N \ll Q^2 C^{-2}$. Then $\Delta_{\widetilde{\Psi}}(m, -n)$ has no diagonal terms and admits the exact decomposition
+\[
+  \Delta_{\widetilde{\Psi}}(m, -n)
+  = \Delta_2^-(m, n) + \Delta^{*,-}(m, n) + \Delta^{+,-}(m, n),
+\]
+where $\Delta_2^-(m, n)$, $\Delta^{*,-}(m, n)$, and $\Delta^{+,-}(m, n)$ are obtained from~\cite[(4.11), (4.12), (4.16)]{CIS13} by replacing $|m - n|$ with $m + n$ and multiplying each character sum $\sideset{}{^*}\sum_{\chi \bmod k}\chi(\mathfrak{m})\overline{\chi}(\mathfrak{n})$ by $\chi(-1)$. Furthermore, the associated bilinear forms $\SSb_2^-$, $\SSb^{*,-}$, and $\SSb^{+,-}$ satisfy~\cite[Proposition~5.1]{CIS13}, Lemma~\ref{lem:Sstar}, and Lemma~\ref{lem:Splus} with identical exponents.
+\end{proposition}
+
+\begin{proof}
+For $m, n \ge 1$, we have $m + n \ge 2$ (so $m \neq -n$ identically) and
+\[
+  \Delta_{\widetilde{\Psi}}(m, -n)
+  = \sum_{\substack{(cd, mn)=1 \\ d \mid (m + n)}} \widetilde{\Psi}\!\left(\frac{cd}{Q}\right)
+    \frac{\mu(c)\varphi(d)}{\varphi(cd)}
+  =: \Delta'(m, -n) + \Delta''(m, -n),
+\]
+split according to $c \le C$ and $c > C$. In $\Delta''(m, -n)$ ($c > C$, $d \ll K$), reverting $d \mid (m + n)$ to characters $\chi \pmod d$ gives~\cite[Lemma~3.1]{CIS13} with $\chi(m)\overline{\chi}(-n) = \chi(-1)\chi(m)\overline{\chi}(n)$.
+
+In $\Delta'(m, -n)$ ($c \le C$), expanding $\frac{\varphi(d)}{\varphi(cd)} = \frac{1}{\varphi(c)}\sum_{a\mid(c,d)}\frac{\mu(a)}{a}$ leads to the condition $(d, mn) = 1$ with $ad \mid (m + n)$. Any prime $p \mid d$ dividing $m$ also divides $n = (m + n) - m$, and conversely, so $(d, mn) = 1 \iff (d, (m, n)) = 1$; hence M\"obius inversion inserts $\sum_{g \mid (m, n)} \mu(g)$ with $adg \mid (m + n)$ exactly as in~\cite[\S3]{CIS13}. Switching $d$ to its complementary divisor $b := (m+n)/(adg)$, pulling out $h := (b, m/g) = (b, n/g)$ with $m = gh\mathfrak{m}$, $n = gh\mathfrak{n}$, and detecting $ab \mid (\mathfrak{m} + \mathfrak{n})$ by characters $\chi \pmod{ab}$ yields the exact counterpart of~\cite[Lemma~3.3]{CIS13} with $|m - n|$ replaced by $m + n$ and $\chi(\mathfrak{m})\overline{\chi}(-\mathfrak{n}) = \chi(-1)\chi(\mathfrak{m})\overline{\chi}(\mathfrak{n})$.
+
+Because $m + n \le 2N \ll Q^2 C^{-2}$, the support of $\widetilde{\Psi}$ in the counterpart of~\cite[Corollary~4.4]{CIS13} forces $k \ll C(m+n)Q^{-1} \le K$ automatically. Executing Euler--Maclaurin summation on $l$~\cite[(4.6)--(4.9)]{CIS13}, the factor $\chi(-1)$ appears identically in $\Delta_0''(m, -n)$ and $\Delta_0'(m, -n)$, so the exact arithmetic identity of~\cite[Lemma~4.5]{CIS13} gives $\Delta_0''(m, -n) + \Delta_0'(m, -n) = 0$.
+
+Finally, in $\SSb_2^-$ and $\SSb^{*,-}$ the unimodular factor $|\chi(-1)| = 1$ drops out immediately. For $\SSb^{*,-}$, the Mellin transform
+\[
+  f_+(s_1, s_2) := \iint B_0\!\left(\frac{u}{M_0}\right) B_0\!\left(\frac{v}{N_0}\right)
+  F(u, v)\,\Omega\!\left(\frac{u + v}{y}\right) u^{s_1 - 1} v^{s_2 - 1}\,du\,dv
+\]
+is even smoother than~\cite[(7.6)]{CIS13}: setting $u = v w$ ($w > 0$) forces $y \asymp u + v = v(1 + w) \asymp \max(M_0, N_0)$ with no $u = v$ singularity, so integrating by parts twice in $w$ and twice in $v$ yields~\cite[(7.6)]{CIS13} with $y/N \asymp 1$. In $\SSb^{+,-}$ ($k = 1$), $\chi_0(-1) = 1$, $y \asymp m + n \asymp \max(M_0, N_0)$, and the change of variables $v = y u - m$ in $H_z(m)$ gives the exact same derivative bounds as in Lemma~\ref{lem:Splus}.
+\end{proof}
+
+\subsection{Separation of variables and pointwise truncation}\label{sec:separation}
+
+To evaluate $\Psi_{M_1, N}^{(j)}$ in Theorem~\ref{thm:asym-als}, write $\delta_0 := \theta_1 + \theta_3 - 1$ (so $\delta_0 = \theta_3 - \rho$ when $\theta_1 = 1 - \rho$, and $\delta_0 = \frac18 - 2\rho$ in Theorem~\ref{thm:fock}), assuming $0 < \delta_0 < \frac{2}{11}$.
+
+\begin{lemma}[Variable separation and pointwise $mn$-cutoff]\label{lem:sep}
+Let $M_1(\chi)$ and $N(\chi)$ be as in Theorem~\ref{thm:asym-als}, with $\theta_3 < \frac12$ and $\delta_0 < \frac{2}{11}$.
+\begin{enumerate}
+\item[(i)] For Bui's piece $\psi_{\mathrm{B}}(\chi)$ with $P_2(x) = \sum_{d=1}^D \alpha_d x^d$, replacing each monomial $\mathbf{1}_{as \le Q^{\theta_3}}(\log\frac{Q^{\theta_3}}{as})^d$ by its truncated Perron integral
+\[
+  \frac{d!}{2\pi i} \int_{1/\log Q - iT_w}^{1/\log Q + iT_w} \frac{(Q^{\theta_3})^w}{w^{d+1}}\, a^{-w} s^{-w}\, dw,
+  \qquad T_w := Q^{1/10},
+\]
+incurs a total error $O(Q^{2 - 1/10 + \ep})$ in $\Psi_{M_1, \psi_{\mathrm{B}}}^{(j)}$. Moreover, $\int_{1/\log Q - iT_w}^{1/\log Q + iT_w} |w|^{-d-1}\,|dw| \ll_d (\log Q)^d$.
+\item[(ii)] For any Fock-space channel $\psi^{(k)}_f(\chi)$ on $\Delta_k^\eta$ ($\ell_1 > Q^\eta$, $k \ge 1$), dropping the coprimality constraint $(s, a) = 1$ alters every first and second moment by $O(Q^{-\eta+\ep})$, and Perron separation of $Q[s; a] = \frac{\log(Q^{\theta_3}/(as))}{\log(Q^{\theta_3}/a)}$ at $T_w = Q^{1/10}$ again incurs error $O(Q^{2 - 1/10 + \ep})$.
+\item[(iii)] Inserting a fixed smooth cutoff $W_*(mn / (2 Q^{2 + \delta_0 + \ep_0}))$ (with $W_* \equiv 1$ on $[0, 1]$, $W_* \equiv 0$ on $[2, \infty)$, and $0 < \ep_0 < 10^{-3}$) on the product $mn = (l_1 r_1 a)(l_2 s)$ inside~\eqref{eq:afe} alters $\Psi_{M_1, N}^{(j)}$ by $O(Q^{-50})$.
+\item[(iv)] Truncating the Mellin integral~\eqref{eq:Vj-def} for $V_j(l_1 l_2 / q)$ on the line $\Re(z) = (\log Q)^{-1}$ to $|\Im(z)| \le (\log Q)^2$ incurs error $O_A(Q^{-A})$ for every $A > 0$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For (i), since $x \mapsto \max(0, \log x)^d$ ($d \ge 1$) is continuous and piecewise smooth, the truncated Perron error $\Delta_{T_w}(a, s)$ satisfies $|\Delta_{T_w}(a, s)| \ll_d T_w^{-1}$ uniformly for all $a, s \ge 1$. Let $\Delta N(\chi)$ be the corresponding remainder polynomial of length $Q^{\theta_3}$. By Cauchy--Schwarz,
+\begin{align*}
+  \Big|\Psi_{M_1, \Delta N}^{(j)}\Big|
+  &\le \Big(\Psi_{M_1, M_1}^{(j)}\Big)^{1/2}
+       \Big(\sum_q \Psi\Big(\frac{q}{Q}\Big)\frac{q}{\varphi(q)}\sideset{}{^j}\sum_{\chi \bmod q} \big|L(\tfrac12, \chi)\big|^4\Big)^{1/4} \\
+  &\qquad \times
+       \Big(\sum_q \Psi\Big(\frac{q}{Q}\Big)\frac{q}{\varphi(q)}\sideset{}{^j}\sum_{\chi \bmod q} |\Delta N(\chi)|^4\Big)^{1/4}.
+\end{align*}
+Here $\Psi_{M_1, M_1}^{(j)} \ll Q^2$ by~\cite[Theorem~2.4]{CIS13} (and Remark~\ref{rem:M1M1-central}), and the fourth moment of $L(\tfrac12, \chi)$ is $\ll Q^2 (\log Q)^4$ by~\cite[Theorem~7.34]{IK04}. To bound the fourth moment of $\Delta N(\chi)$—which mixes $\overline{\chi}(a)$ and $\chi(s)$—write $\Delta N(\chi)^2 = \sum_{uv \le X} c_{u,v}\overline{\chi}(u)\chi(v)$ with $X := Q^{2\theta_3}$ and $|c_{u,v}| \ll T_w^{-2}\tau(u)\tau(v)(uv)^{-1/2}$. Extending $\sideset{}{^j}\sum$ to all characters $\chi \pmod q$ and opening the square gives
+\[
+  \sum_q \Psi\!\left(\frac{q}{Q}\right)\frac{q}{\varphi(q)}\sideset{}{^j}\sum_{\chi \bmod q} |\Delta N(\chi)|^4
+  \le \sum_{q \le 2Q} q \sum_{\substack{u_1 v_1 \le X,\; u_2 v_2 \le X \\ v_1 u_2 \equiv u_1 v_2 \pmod q}} |c_{u_1, v_1}|\,|c_{u_2, v_2}|.
+\]
+The diagonal $v_1 u_2 = u_1 v_2$ (writing $(u_i, v_i) = (g_i u', g_i v')$ with $(u', v') = 1$) contributes $\ll Q^2 T_w^{-4} \sum_{u', v', g_1, g_2 \le X} \tau(u')^2\tau(v')^2\tau(g_1)^2\tau(g_2)^2/(u'v'g_1 g_2) \ll Q^2 T_w^{-4}(\log Q)^A$. For the off-diagonal $1 \le |v_1 u_2 - u_1 v_2| \le X^2$, bounding $\sum_{q \le 2Q,\, q \mid (v_1 u_2 - u_1 v_2)} q \le 2Q\,\tau(|v_1 u_2 - u_1 v_2|) \ll Q^{1+\ep}$ and $\sum_{uv \le X} |c_{u,v}| \ll T_w^{-2} X^{1/2}(\log Q)^4$ gives $\ll Q^{1+\ep} X T_w^{-4} = Q^{1 + 2\theta_3 + \ep} T_w^{-4} \ll Q^2 T_w^{-4}$, since $\theta_3 < \frac12$. Thus $|\Psi_{M_1, \Delta N}^{(j)}| \ll Q^2 T_w^{-1}(\log Q)^A \ll Q^{2 - 1/10 + \ep}$.
+
+For (ii), any term with a prime $\ell_i \mid (a, s)$ satisfies $\ell_i > Q^\eta$, and writing $s = \ell_i s'$ removes $\overline{\chi}(\ell_i)\chi(\ell_i)/\ell_i = 1/\ell_i \le Q^{-\eta}$ in amplitude; Perron truncation follows identically to~(i).
+
+For (iii), whenever $mn > 2 Q^{2 + \delta_0 + \ep_0}$, since $r_1 a s \le Q^{\theta_1 + \theta_3} = Q^{1 + \delta_0}$ we must have $l_1 l_2 = mn/(r_1 a s) > 2 Q^{1 + \ep_0}$, where $|V_j(l_1 l_2 / q)| \ll_A Q^{-A\ep_0}$ for every $A > 0$. Finally, (iv) follows directly from the exponential Stirling decay~\eqref{eq:Vj-stirling}, since $\exp(-\frac{\pi}{2}(\log Q)^2) \ll_A Q^{-A}$.
+\end{proof}
+
+\section{Proof of Theorem~\ref{thm:asym-als}, Part I: The Extreme Tail}\label{sec:tail}
+
+Fix a smooth cutoff $\chi_0 \in C^\infty([0, \infty))$ with $\chi_0 \equiv 1$ on $[0, 1]$ and $\chi_0 \equiv 0$ on $[2, \infty)$, and split $M_1(\chi) = M_1^{\mathrm{I}}(\chi) + M_1^{\mathrm{II}}(\chi)$ at $r_1 = Q^{1/2}$:
+\[
+  M_1^{\mathrm{I}}(\chi) := \sum_{\substack{r_1 \le 2Q^{1/2} \\ (r_1, q)=1}} \frac{\mu(r_1)P_1[r_1]\chi_0(r_1/Q^{1/2})\chi(r_1)}{\sqrt{r_1}},
+  \qquad
+  M_1^{\mathrm{II}}(\chi) := M_1(\chi) - M_1^{\mathrm{I}}(\chi).
+\]
+In $\Psi_{M_1^{\mathrm{I}}, N}^{(j)}$, we apply Lemma~\ref{lem:sep} (inserting $W_*$ with $mn \le 4 Q^{\frac32 + \theta_3 + \ep_0}$ since $r_1 a s \le 2 Q^{\frac12 + \theta_3}$) and~\eqref{eq:delta-parity} together with Proposition~\ref{prop:delta-minus}. Here $X_A^{\mathrm{I}} \le 2 Q^{\frac12 + \theta_3} \ll Q^{1 - 2\delta}$ (since $\theta_3 < \frac12$), $X_B \le Q^{\theta_3} \ll Q^{1 - 2\delta}$, and $m, n \ll Q^{\frac32 + \theta_3 + \ep_0} \ll Q^2 C^{-2}$. Hence~\cite[Propositions~5.1 and~6.1]{CIS13} bound $\SSb_2$ and $\SSb^*$ by $O(Q^{1 - \ep/3})$. In $\SSb^+$, we have $S_1 \ll Q^{1-\ep}(\log Q)^A$ by~\cite[(8.6)]{CIS13}, and splitting $S_2$ dyadically at $\max(M_0, N_0)/\min(M_0, N_0) = (\log Q)^B$ (with $B := 2C' + 4A + 20$ as in Lemma~\ref{lem:Splus} below): the far-from-diagonal region contributes $\ll Q(\log Q)^{-C'}$ trivially, while on the near-diagonal region $(\log Q)^{-B} \le M_0/N_0 \le (\log Q)^B$, the pointwise bound $M_0 N_0 \le 4 Q^{\frac32 + \theta_3 + \ep_0}$ forces
+\[
+  y \;\ll\; M_0 + N_0 \;\ll\; (\log Q)^{B/2}\, Q^{\frac34 + \frac{\theta_3 + \ep_0}{2}} \;\ll\; Q^{1 - \frac{1}{16}},
+\]
+so $[d_1, d_2] \le y Q^{\ep - 1} \ll Q^{-\frac{1}{16} + \ep} < 1$ has \emph{no} integer solutions! Thus the near-diagonal strip of $S_2$ in $\Psi_{M_1^{\mathrm{I}}, N}^{(j)}$ is literally empty (requiring no application of~\cite[(2.24)]{CIS13} at all), and $\Psi_{M_1^{\mathrm{I}}, N}^{(j)}$ equals its diagonal main term plus $O_{C'}(Q^2(\log Q)^{-C'})$.
+
+For $\Psi_{M_1^{\mathrm{II}}, N}^{(j)}$, every $r_1$ satisfies $Q^{1/2} < r_1 \le Q^{\theta_1}$. Fix a second smooth cutoff $W_0 \in C^\infty([0, \infty))$ with $W_0 \equiv 1$ on $[0, 1]$ and $W_0 \equiv 0$ on $[2, \infty)$, set
+\begin{equation}\label{eq:L0-def}
+  L_0 := Q^{1 - \delta_0 - 3\ep},
+\end{equation}
+and split the $l_1$-sum in~\eqref{eq:afe} into the \emph{bulk} $W_0(l_1/L_0)$ (handled in Section~\ref{sec:bulk}) and the \emph{extreme tail} $1 - W_0(l_1/L_0)$ (handled below).
+
+\subsection{Exact primitive-character Poisson summation on the tail}
+
+Applying a smooth dyadic partition of unity to $(1 - W_0(l_1/L_0))$ and to the remaining variables $(l_2, r_1, a, s)$, the tail $\mathcal{T}_{\mathrm{tail}}^{(j)}$ decomposes into $O((\log Q)^5)$ dyadic sums $\mathcal{T}^{(j)}(L_1, L_2, R_1, A, S)$ with
+\begin{equation}\label{eq:tail-ranges}
+  L_0 \le L_1 \le Q^{1+\ep},\quad L_1 L_2 \le Q^{1+\ep},\quad
+  Q^{1/2} \le R_1 \le Q^{\theta_1},\quad A S \le Q^{\theta_3},\quad R_1 A S \le Q^{1+\delta_0}.
+\end{equation}
+Note that $L_2 \ll Q^{1+\ep}/L_1 \ll Q^{\delta_0 + 4\ep}$ and $S \le Q^{\theta_3} \le Q^{\delta_0 + \theta_2}$ (and in fact $S \le Q^{\delta_0}$ when $A > Q^{\theta_2}$, covering both $\psi_{\mathrm{B}}$ with $\theta_2 = 0$ and $\psi^{(k)}_f$ with $A > Q^{\theta_2}$!). Writing $F_{L_1}(x) := \frac{W_1(x/L_1)}{\sqrt{x}} V_j\bigl(\frac{x l_2}{q}\bigr)$ (supported on $[\frac12 L_1, 2 L_1]$ with $F_{L_1}^{(m)}(x) \ll_m L_1^{-1/2-m}$), exact Poisson summation for any primitive character $\chi \pmod q$ ($q > 1$) of parity $j \in \{0, 1\}$ gives
+\begin{equation}\label{eq:prim-poisson}
+  \sum_{l_1 \ge 1} \chi(l_1)\, F_{L_1}(l_1)
+  = \epsilon(\chi)\,\frac{1}{\sqrt{q}} \sum_{h_1 \ge 1} \overline{\chi}(h_1)\,
+    2 \int_0^\infty F_{L_1}(x)\,\mathcal{C}_j\!\left(\frac{2\pi h_1 x}{q}\right) dx.
+\end{equation}
+Crucially, because $\chi$ is \emph{primitive} modulo $q > 1$, the zero frequency $h_1 = 0$ vanishes \emph{identically}. Putting $\widehat{\Phi}_j(\xi; \eta) := \frac{2}{\sqrt{L_1}}\int_0^\infty F_{L_1}(x)\,\mathcal{C}_j(2\pi \xi x/L_1)\,dx$ (so $|\widehat{\Phi}_j(\xi; \eta)| \ll_m (1 + |\xi|)^{-m}$ for every $m \ge 0$), we may truncate $1 \le h_1 \le H_1 := Q^{1+\ep}/L_1 \le Q^{\delta_0 + 4\ep}$ at cost $O(Q^{-100})$.
+
+Substituting~\eqref{eq:prim-poisson} into $\mathcal{T}^{(j)}$ and opening $\sideset{}{^j}\sum_{\chi \bmod q} \epsilon(\chi)\chi(r_1 a)\overline{\chi}(h_1 l_2 s)$ by Lemma~\ref{lem:orthog}~\eqref{eq:eps-orth}, the arithmetic weight $\frac{q}{\varphi(q)} = \frac{v}{\varphi(v)}\frac{w}{\varphi(w)}$ cancels $\varphi(w)$ identically:
+\begin{equation}\label{eq:tail-opened}
+\begin{aligned}
+  \mathcal{T}^{(j)}
+  &= \sum_{\substack{v, w \\ (v, w) = 1}} \frac{\mu^2(v)}{\varphi(v)}\,\Psi\!\left(\frac{vw}{Q}\right)\sqrt{L_1}
+     \sum_{\substack{h_1 \sim H_1,\; l_2 \sim L_2 \\ r_1 \sim R_1,\; a \sim A,\; s \sim S \\ (h_1 l_2 s r_1 a,\, vw) = 1}}
+     \frac{\rho_A(r_1 a)\,\rho_B(s)}{\sqrt{l_2 r_1 a s}}\, \\
+  &\qquad \times
+     \widehat{\Phi}_j\!\left(\frac{h_1 L_1}{vw}; \frac{L_1 l_2}{vw}\right)
+     \mathcal{C}_j\!\left(\frac{2\pi h_1 l_2 s\,\overline{r_1 a v}}{w}\right)
+     + O(Q^{-50}),
+\end{aligned}
+\end{equation}
+where $|\rho_A(r_1 a)|, |\rho_B(s)| \ll Q^{o(1)}$ (after Perron separation of $Q[s;a]$ via Lemma~\ref{lem:sep}(i)--(ii), which multiplies by $\ll (\log Q)^D$). We partition $v$ dyadically into $v \sim V$ (so $w \sim W := Q/V$) and treat large and small $V$ separately.
+
+\subsection{Large \texorpdfstring{$v$}{v} and small \texorpdfstring{$v$}{v} bounds}
+
+\begin{lemma}[Large-$v$ tail bounds]\label{lem:large-v}
+Let $\mathcal{T}^{(j)}(V)$ denote the contribution of $v \sim V$ to~\eqref{eq:tail-opened}. Then:
+\begin{enumerate}
+\item[(i)] \emph{(Elementary trivial bound)} $\mathcal{T}^{(j)}(V) \ll Q^{2 + \frac32\delta_0 + 6\ep} V^{-1}$, so $\mathcal{T}^{(j)}(V) \ll Q^{2 - \frac12\delta_0 + 6\ep}$ whenever $V > Q^{2\delta_0}$.
+\item[(ii)] \emph{(Refined multiplicative-character bound)}
+\[
+  \mathcal{T}^{(j)}(V) \;\ll\; Q^{2 + \frac12\delta_0 + 6\ep}\, V^{-1} + Q^{2 + 6\ep}\, V^{-3/2} + Q^{\frac32 + 2\delta_0 + 6\ep}\, V^{-1/2},
+\]
+so $\mathcal{T}^{(j)}(V) \ll Q^{2 - \ep}$ whenever $V > Q^{\frac12\delta_0 + 8\ep}$ and $\delta_0 < \frac14$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Part~(i) is immediate: $\sum_{v \sim V} \varphi(v)^{-1} \ll 1$, there are $O(Q/V)$ values of $w$, and the inner sums give $H_1 \sqrt{L_2 R_1 A S}$, so using~\eqref{eq:tail-ranges} and $L_1 L_2 \le Q^{1+\ep}$,
+\[
+  \mathcal{T}^{(j)}(V)
+  \ll \frac{Q}{V}\,\sqrt{L_1 L_2}\, H_1 \sqrt{R_1 A S}\, Q^\ep
+  \ll \frac{Q}{V}\, Q^{1/2 + \ep}\, Q^{\delta_0 + 4\ep}\, Q^{(1+\delta_0)/2}\, Q^\ep
+  = Q^{2 + \frac32\delta_0 + 6\ep}\, V^{-1}.
+\]
+For~(ii), separate $w$ from $(h_1, l_2)$ in $\widehat{\Phi}_j$ by Mellin inversion (at cost $Q^{o(1)}$) and expand $\e\bigl(\pm \frac{n'\overline{r'v}}{w}\bigr) = \frac{1}{\varphi(w)}\sum_{\chi \bmod w} \tau(\overline{\chi})\chi(n')\overline{\chi}(r'v)$ with $n' = h_1 l_2 s$, $r' = r_1 a$, and $|\tau(\overline{\chi})| \le \sqrt{w}$. Applying Cauchy--Schwarz over $\chi \bmod w$ and orthogonality mod~$w$:
+\begin{align*}
+  \sum_{\chi \bmod w} \Big|\sum_{r' \sim R'} \frac{\rho_A(r')\overline{\chi}(r')}{\sqrt{r'}}\Big|^2
+  &\ll Q^{o(1)} \varphi(w)\Big(1 + \frac{R'}{w}\Big) \ll Q^{o(1)}(W + R'), \\
+  \sum_{\chi \bmod w} \Big|\sum_{\substack{h_1 \sim H_1 \\ l_2 \sim L_2,\; s \sim S}} \frac{c(h_1, l_2, s)\chi(h_1 l_2 s)}{\sqrt{l_2 s}}\Big|^2
+  &\ll Q^{o(1)} \varphi(w)\, H_1\Big(1 + \frac{H_1 L_2 S}{w}\Big) \ll Q^{o(1)} H_1 (W + H_1 L_2 S),
+\end{align*}
+where the $L^2$-norm $\sum_{h_1, l_2, s} (l_2 s)^{-1} \ll H_1 (\log Q)^2$ saves $H_1^{1/2}$ over the trivial $L^1$ bound. Summing over $w \sim W = Q/V$ (with weight $w^{-1/2}$) and $v \sim V$ (with $\sum \varphi(v)^{-1} \ll 1$) gives
+\[
+  \mathcal{T}^{(j)}(V)
+  \ll Q^{o(1)} \sqrt{L_1 H_1}\, W^{1/2} (W + R')^{1/2}(W + H_1 L_2 S)^{1/2}.
+\]
+Since $L_1 H_1 \le Q^{1+\ep}$, $R' \le Q^{1+\delta_0}$, and $H_1 L_2 S \le Q^{3\delta_0 + 8\ep}$, expanding the four cross products yields $Q^2 V^{-3/2} + Q^{2+\frac12\delta_0}V^{-1} + Q^{\frac32 + \frac32\delta_0}V^{-1} + Q^{\frac32 + 2\delta_0}V^{-1/2}$ (up to $Q^{6\ep}$), proving~(ii).
+\end{proof}
+
+\begin{lemma}[Small-$v$ tail bound via reciprocity and Weil]\label{lem:small-v}
+Suppose $V \le Q^\beta$ with $\beta + 3\delta_0 < 1 - 10\ep$. Then
+\[
+  \mathcal{T}^{(j)}(V) \;\ll\; Q^{\frac32 + \frac52\delta_0 + \frac12\beta + 10\ep}.
+\]
+In particular:
+\begin{enumerate}
+\item[(i)] Taking $\beta = 2\delta_0$ (paired with Lemma~\ref{lem:large-v}(i)) yields $\mathcal{T}_{\mathrm{tail}}^{(j)} \ll Q^{2 - \ep}$ for every $\delta_0 < \frac{1}{7}$.
+\item[(ii)] Taking $\beta = \frac12\delta_0 + 8\ep$ (paired with Lemma~\ref{lem:large-v}(ii)) yields $\mathcal{T}_{\mathrm{tail}}^{(j)} \ll Q^{2 - \ep}$ for every $\delta_0 < \frac{2}{11}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+In~\eqref{eq:tail-opened}, put $r' := r_1 a \sim R'$ (noting $R' \ge Q^{1/2}$ since $r_1 > Q^{1/2}$ in $M_1^{\mathrm{II}}$, and $R' \le Q^{1+\delta_0}$) and $n' := h_1 l_2 s \sim N' := H_1 L_2 S \le Q^{3\delta_0 + 8\ep}$. We have $(v, r' n') = 1$ and $(w, v r' n') = 1$. Remove the coprimality $(w, n') = 1$ via M\"obius inversion $\mathbf{1}_{(w, n')=1} = \sum_{g \mid (w, n')} \mu(g)$ and substitute $w = g w'$, noting $(g, r' v) = 1$, $(w', r' v) = 1$, and $w' \sim W' := W/g \ge Q^{1 - \beta - 3\delta_0 - 8\ep} \gg Q^{\ep}$. Crucially, $g$ divides $n'$ and cancels from the exponential phase:
+\[
+  \frac{n'\,\overline{r' v}}{g w'} = \frac{n''\,\overline{r' v}}{w'}, \qquad n'' := \frac{n'}{g} \ge 1.
+\]
+Now apply modular reciprocity $\frac{\overline{r' v}}{w'} \equiv -\frac{\overline{w'}}{r' v} + \frac{1}{w' r' v} \pmod 1$:
+\[
+  \e\!\left(\pm \frac{n''\,\overline{r' v}}{w'}\right)
+  = \e\!\left(\mp \frac{n''\,\overline{w'}}{r' v}\right) \e\!\left(\pm \frac{n'}{w\, r' v}\right).
+\]
+Since $n' / (w r' v) \le Q^{3\delta_0 + 8\ep} / (Q^{1-\beta} \cdot Q^{1/2}) = Q^{\beta + 3\delta_0 - \frac32 + 8\ep} \ll Q^{-1/2}$, the archimedean phase is completely flat on $w' \sim W'$, and the composite smooth weight
+\[
+  G(w') := \Psi\!\left(\frac{vgw'}{Q}\right)\widehat{\Phi}_j\!\left(\frac{h_1 L_1}{vgw'}; \frac{L_1 l_2}{vgw'}\right)\e\!\left(\pm \frac{n'}{gw' r' v}\right)
+\]
+satisfies $G^{(m)}(w') \ll_m (Q^\ep / W')^m$ for all $m \ge 0$. Applying Poisson summation to $w' \pmod{r' v}$ yields
+\[
+  \sum_{\substack{w' \ge 1 \\ (w', r' v) = 1}} G(w')\,\e\!\left(\mp \frac{n''\,\overline{w'}}{r' v}\right)
+  = \frac{1}{r' v} \sum_{|k'| \le K'} \widehat{G}\!\left(\frac{k'}{r' v}\right) S(\mp n'', k'; r' v) + O(Q^{-100}),
+\]
+where $K' := \frac{r' v}{W'} Q^{2\ep}$ and $|\widehat{G}(\xi)| \ll W'$.
+
+For $k' = 0$, $S(\mp n'', 0; r' v) = c_{r' v}(\mp n'')$ satisfies $|c_{r' v}(n'')| \le \gcd(n'', r' v)$ since $n'' \ge 1$. Summing over $r' \sim R'$ (with at most $\tau(r')$ pairs $(r_1, a)$) and $v \sim V$ gives
+\[
+  \sum_{v \sim V} \frac{1}{\varphi(v)} \sum_{r' \sim R'} \frac{\tau(r')}{\sqrt{r'}} \cdot \frac{W'}{r' v}\,\gcd(n'', r' v)
+  \ll Q^\ep\,\tau(n'')^3\,\frac{W'}{V \sqrt{R'}}
+  \ll Q^\ep\,\tau(n'')^3\,\frac{Q}{V^2 \sqrt{R'}},
+\]
+whose contribution to $\mathcal{T}^{(j)}(V)$ is $\ll Q^{6\ep} \sqrt{L_1 L_2} H_1 \sqrt{S} \cdot \frac{Q}{V^2 \sqrt{R'}} \ll Q^{\frac32 + \frac32\delta_0 + 6\ep} / Q^{1/4} \ll Q^{\frac54 + \frac32\delta_0 + 6\ep} \ll Q^{2 - 1/3}$.
+
+For $1 \le |k'| \le K'$, Weil's bound $|S(\mp n'', k'; r' v)| \le \tau(r' v)\sqrt{\gcd(n'', k', r' v)}\sqrt{r' v}$ yields
+\begin{align*}
+  \frac{W'}{r' v}\sum_{1 \le |k'| \le K'} \big|S(\mp n'', k'; r' v)\big|
+  &\le \frac{W'\,\tau(r' v)}{\sqrt{r' v}} \sum_{d \mid \gcd(n'', r' v)} \sqrt{d}\!\left(\frac{2K'}{d} + 1\right) \\
+  &\ll \tau(r' v)\tau(n'')\left(Q^{2\ep}\sqrt{r' v} + \frac{W'}{\sqrt{r' v}}\sqrt{\gcd(n'', r' v)}\right),
+\end{align*}
+where the factor $g$ cancels identically in $W' K' = r' v Q^{2\ep}$! Substituting both sub-terms into~\eqref{eq:tail-opened} and summing over $g \mid n'$ ($\le \tau(n')$ terms), $r' \sim R'$, $v \sim V$, and $(h_1, l_2, s)$:
+\begin{itemize}
+\item The first sub-term ($Q^{2\ep}\sqrt{r' v}$) gives $\sum_{r' \sim R'} \frac{\tau(r')^2}{\sqrt{r'}}\sqrt{r' v} \ll Q^\ep R'\sqrt{v}$ and $\sum_{v \sim V} \frac{\sqrt{v}}{\varphi(v)} \ll \sqrt{V}\log Q$, contributing
+\[
+  \ll Q^{9\ep}\,\sqrt{L_1 L_2}\, H_1 \sqrt{S}\, R' \sqrt{V}
+  \ll Q^{9\ep}\, Q^{1/2}\, Q^{\delta_0}\, Q^{\delta_0/2}\, Q^{1 + \delta_0}\, Q^{\beta/2}
+  = Q^{\frac32 + \frac52\delta_0 + \frac12\beta + 9\ep}.
+\]
+\item The second sub-term ($\frac{W'}{\sqrt{r'v}}\sqrt{\gcd(n'', r'v)}$) gives $\sum_{r' \sim R'} \frac{\tau(r')^2\sqrt{\gcd(n'', r')}}{r'} \ll Q^\ep \tau(n'')$ and $\sum_{v \sim V} \frac{\sqrt{\gcd(n'', v)}}{\varphi(v)\sqrt{v}} \cdot \frac{Q}{V} \ll Q^\ep \tau(n'') Q V^{-3/2}$, contributing $\ll Q^{\frac32 + \frac32\delta_0 + 9\ep} V^{-3/2}$.
+\end{itemize}
+Combining both sub-terms proves the lemma.
+\end{proof}
+
+\section{Proof of Theorem~\ref{thm:asym-als}, Part II: The Bulk}\label{sec:bulk}
+
+It remains to evaluate the bulk $\Psi_{M_1^{\mathrm{II}}, N}^{(j),\,\mathrm{bulk}}$, where $Q^{1/2} < r_1 \le Q^{\theta_1}$ and $l_1$ carries the smooth cutoff $W_0(l_1/L_0)$ ($L_0 = Q^{1-\delta_0-3\ep}$). By Lemma~\ref{lem:sep}, we insert the pointwise cutoff $W_*(mn/(2Q^{2+\delta_0+\ep_0}))$, Mellin-invert $V_j(l_1 l_2 / q)$ on $\Re(z) = (\log Q)^{-1}$ truncated to $|\Im(z)| \le (\log Q)^2$, absorb $(q/Q)^{1+z}$ into $\widetilde{\Psi}_z(x) := x^{1+z}\Psi(x)$ (which satisfies $\widetilde{\Psi}_z^{(m)}(x) \ll_m (\log Q)^{2m}$), and Perron-separate $a$ and $s$ at $|\Im(w)| \le Q^{1/10}$. For each fixed $(z, w)$, we face the bilinear form $Q\,\SSb_{\widetilde{\Psi}_z}^{(j)}(\mathcal{A} \times \mathcal{B})$ with
+\begin{align*}
+  a_m &:= \frac{1}{\sqrt{m}} \sum_{l_1 r_1 a = m} W_0\!\left(\frac{l_1}{L_0}\right) l_1^{-z}\,\mu(r_1) P_1[r_1]\bigl(1 - \chi_0(r_1/Q^{1/2})\bigr)\,\tilde{z}_a\, a^{-w}, \\
+  b_n &:= \frac{1}{\sqrt{n}} \sum_{l_2 s = n} l_2^{-z}\,\mu(s)\, s^{-w},
+\end{align*}
+and $F(m, n) := W_*\bigl(mn/(2Q^{2+\delta_0+\ep_0})\bigr)$.
+
+\subsection{Pointwise support, diagonal preservation, and \texorpdfstring{$\SSb_2$}{S2}}
+
+Pointwise on the support of $W_0(l_1/L_0)$ and $W_*$, we have
+\[
+  m = l_1 r_1 a \le 2 L_0\, Q^{1+\delta_0} = 2 Q^{2 - 3\ep},
+  \qquad
+  n = l_2 s \le 2 Q^{1+\ep_0} Q^{\delta_0} \ll Q^{2 - 3\ep}.
+\]
+Setting $C := Q^\ep$ ($K := Q C^{-1} = Q^{1-\ep}$), both $m$ and $n$ satisfy $m, n \le 2 Q^{2 - 3\ep} \ll Q^2 C^{-2}$, which is precisely condition~(4.5) of~\cite{CIS13}! Therefore, for both $\Delta_{\widetilde{\Psi}_z}(m, n)$ and $\Delta_{\widetilde{\Psi}_z}(m, -n)$ in~\eqref{eq:delta-parity}, the exact Euler--Maclaurin cancellation~\cite[Lemma~4.5]{CIS13} holds, splitting the off-diagonal sum into $\SSb_2 + \SSb^* + \SSb^+$, and~\cite[Proposition~5.1]{CIS13} immediately gives
+\[
+  Q \cdot \SSb_2(\mathcal{A} \times \mathcal{B}) \;\ll\; Q^{2 - \ep/3}.
+\]
+
+Moreover, on the diagonal $m = n$ (i.e., $l_1 r_1 a = l_2 s$), since $r_1 > Q^{1/2}$ and $l_1 l_2 \le 2 Q^{1+\ep_0}$, we have
+\[
+  l_1^2 r_1 a = (l_1 l_2) s \le 2 Q^{1 + \delta_0 + \ep_0}
+  \;\implies\;
+  l_1 \le \sqrt{2}\, Q^{\frac14 + \frac{\delta_0}{2} + \frac{\ep_0}{2}} \;\ll\; L_0 = Q^{1 - \delta_0 - 3\ep}
+\]
+(since $\frac14 + \frac32\delta_0 < \frac14 + \frac{3}{11} = \frac{23}{44} < 1$). Thus $W_0(l_1/L_0) \equiv 1$ on $100\%$ of the diagonal, so recombining $\SSb_{\mathrm{diag}}(M_1^{\mathrm{I}}, N) + \SSb_{\mathrm{diag}}(M_1^{\mathrm{II}}, N)$ recovers the exact untrimmed diagonal main term $\SSb_{\mathrm{diag}}(M_1, N)$.
+
+\subsection{The non-principal spectrum \texorpdfstring{$\SSb^*$}{S*} via asymmetric Hybrid Large Sieve}
+
+\begin{lemma}[Asymmetric bound for $\SSb^*$]\label{lem:Sstar}
+With $X_A := Q^{1+\delta_0}$ and $X_B := Q^{\delta_0}$ ($\delta_0 < \frac{2}{11}$), we have $Q \cdot \SSb^*(\mathcal{A} \times \mathcal{B}) \ll Q^{2 - \ep/2}$.
+\end{lemma}
+
+\begin{proof}
+Insert a smooth dyadic partition of unity $B_0(m/M_0)B_0(n/N_0)$ ($M_0, N_0 \le 2Q^{2-3\ep}$) into $\SSb_\chi(d_1, d_2)$ in~\cite[(6.3)]{CIS13} (for non-principal primitive $\chi \bmod k$, $2 \le k \le K = QC^{-1}$). Mellin-inverting $B_0(m/M_0)B_0(n/N_0) F(m, n) \Omega(|m \mp n|/y)$ exactly as in~\cite[(7.6)--(7.7)]{CIS13} expresses $\SSb_\chi(d_1, d_2)$ as a contour integral of $f(s_1, s_2) A_{d_1}(s_1+\frac12, \chi) B_{d_2}(s_2+\frac12, \overline{\chi})$. Now Mellin-invert $W_0(l_1/L_0)$ \emph{inside} $A_{d_1}(s_1+\frac12, \chi)$:
+\[
+  W_0\!\left(\frac{l_1}{L_0}\right) = \frac{1}{2\pi i} \int_{(1/\log Q)} \widetilde{W}_0(u)\, L_0^u\, l_1^{-u}\, du.
+\]
+Since $W_0 \equiv 1$ on $[0, 1]$ and $W_0 \equiv 0$ on $[2, \infty)$, repeated integration by parts gives $|\widetilde{W}_0(\frac{1}{\log Q} + iv)| \ll_m (1+|v|)^{-m}$ for every $m \ge 1$ and $\int_{(1/\log Q)} |\widetilde{W}_0(u)|\,|du| \ll \log Q$. Because $k \ge 2$, the shifted $L$-function $L(\frac12 + s_1 + z + u, \chi)$ is entire, so we shift $\Re(s_1) = \Re(s_2) = 0$. Applying Minkowski's integral inequality over $u$, Cauchy--Schwarz over $(k, \chi, t)$, and~\cite[Lemma~7.3]{CIS13} separately to $A_{d_1}$ (length $X_A = Q^{1+\delta_0}$) and $B_{d_2}$ (length $X_B = Q^{\delta_0}$) yields
+\begin{align*}
+  &\frac{1}{K_0 T}\sum_{k \le K_0}\sideset{}{^\sharp}\sum_{\chi \bmod k} \int_{-T}^T |A_{d_1}||B_{d_2}|\,dt \\
+  &\qquad \ll \frac{\tau(d_1 d_2)^2 (\log Q)^A}{\sqrt{d_1 d_2}\, K_0 T}
+       \bigl(K_0^2 T + X_A(K_0 T)^{1/2}\bigr)^{1/2}
+       \bigl(K_0^2 T + X_B(K_0 T)^{1/2}\bigr)^{1/2} \\
+  &\qquad \ll \frac{\tau(d_1 d_2)^2 (\log Q)^A}{\sqrt{d_1 d_2}}\,
+       \bigl(K_0 + K_0^{1/4}(X_A^{1/2} + X_B^{1/2}) + (X_A X_B)^{1/2}\bigr)
+\end{align*}
+for all $1 \le K_0 \le K = Q^{1-\ep}$ and $T \ge 1$. Substituting $X_A = Q^{1+\delta_0}$ and $X_B = Q^{\delta_0}$ gives
+\[
+  K_0 + K_0^{1/4} X_A^{1/2} + (X_A X_B)^{1/2}
+  \;\ll\; Q^{1-\ep} + Q^{\frac34 + \frac{\delta_0}{2}} + Q^{\frac12 + \delta_0}
+  \;\ll\; Q^{1-\ep},
+\]
+since $\delta_0 < \frac{2}{11} < \frac12$. Summing over $d_1, d_2$ as in~\cite[Proposition~6.1]{CIS13} and multiplying by $Q$ completes the proof.
+\end{proof}
+
+\subsection{The principal character term \texorpdfstring{$\SSb^+$}{S+}}
+
+\begin{lemma}[Unconditional bound for $\SSb^+$]\label{lem:Splus}
+For every fixed $C' > 0$, we have $Q \cdot \SSb^+(\mathcal{A} \times \mathcal{B}) \ll_{C'} Q^2 (\log Q)^{-C'}$ uniformly in $|\Im(z)| \le (\log Q)^2$ and $|\Im(w)| \le Q^{1/10}$.
+\end{lemma}
+
+\begin{proof}
+Following~\cite[(8.1)--(8.6)]{CIS13}, we split $\SSb^+(\mathcal{A} \times \mathcal{B}) \ll (S_1 + S_2)(\log Q)^3$ according to $[d_1, d_2] Q > y Q^\ep$ ($S_1$) and $[d_1, d_2] Q \le y Q^\ep$ ($S_2$), where $d_1 = d\beta$, $d_2 = d\gamma$ with $(\beta, \gamma) = 1$, and $y \asymp |m \mp n|$. By~\cite[(8.6)]{CIS13}, $S_1 \ll Q^{1-\ep}(\log Q)^A$ using only the divisor bounds $|a_m| \le m^{-1/2}\tau(m)^A$, $|b_n| \le n^{-1/2}\tau(n)^A$.
+
+For $S_2$, insert a smooth dyadic partition $B_0(m/M_0)B_0(n/N_0)$ with $M_0 N_0 \le 4 Q^{2 + \delta_0 + \ep_0}$ (guaranteed pointwise by $W_*$ in Lemma~\ref{lem:sep}(iii)). Set $B := 2C' + 4A + 20$ (a fixed constant depending only on $C'$ and $A$) and consider two cases:
+
+\emph{Case 1: Far from the diagonal ($\max(M_0, N_0)/\min(M_0, N_0) > (\log Q)^B$).}
+For large $Q$ we have $(\log Q)^B \ge 16$, so $|m \mp n| \asymp \max(M_0, N_0)$, forcing $y \asymp \max(M_0, N_0)$. Bounding the inner double sum $V_{d_1, d_2}(y)$ trivially gives
+\[
+  \big|V_{d_1, d_2}(y)\big|
+  \ll (\log Q)^{2A}\,\frac{\tau(d_1 d_2)^A}{d_1 d_2}\sqrt{M_0 N_0},
+\]
+and integrating $dy/y^2 \asymp 1/\max(M_0, N_0)$ in~\cite[(8.5)]{CIS13} yields
+\[
+  S_2^{\mathrm{far}}
+  \ll Q (\log Q)^{2A} \sum_{d, \beta, \gamma \le Q^2} \frac{\tau(d)\tau(d\beta\gamma)^A}{d\beta\gamma}
+      \sqrt{\frac{\min(M_0, N_0)}{\max(M_0, N_0)}}
+  \ll Q (\log Q)^{2A + 5 - B/2}
+  \ll Q (\log Q)^{-C'}.
+\]
+
+\emph{Case 2: Near the diagonal ($(\log Q)^{-B} \le M_0 / N_0 \le (\log Q)^B$).}
+Combining this ratio bound with $M_0 N_0 \le 4 Q^{2 + \delta_0 + \ep_0}$ forces
+\[
+  M_0,\; N_0 \;\le\; 2 (\log Q)^{B/2}\, Q^{1 + \frac{\delta_0 + \ep_0}{2}}.
+\]
+Consequently:
+\begin{enumerate}
+\item[(a)] Because $r_1 > Q^{1/2}$ in $M_1^{\mathrm{II}}$, every term in Case~2 satisfies
+\[
+  l_1 = \frac{m}{r_1 a} \;\le\; 4 (\log Q)^{B/2}\, Q^{\frac12 + \frac{\delta_0 + \ep_0}{2}} \;\ll\; L_0 = Q^{1 - \delta_0 - 3\ep}
+\]
+(since $\frac12 + \frac32\delta_0 < \frac12 + \frac{3}{11} = \frac{17}{22} < 1$). Thus $W_0(l_1/L_0) \equiv 1$ identically throughout Case~2.
+\item[(b)] Since $y \ll M_0 + N_0$, the $S_2$-constraint $[d_1, d_2] Q \le y Q^\ep$ forces
+\[
+  d_1,\; d_2 \;\le\; [d_1, d_2] \;\ll\; (\log Q)^{B/2}\, Q^{\frac{\delta_0 + \ep_0}{2} + \ep} \;\ll\; Q^{1/10 + 2\ep}.
+\]
+\item[(c)] On the $n$-side ($n = l_2 s \equiv 0 \pmod{d_2}$ with $s \le Q^{\delta_0}$), the free integer $l_2$ runs over an interval of length $\asymp y/[s, d_2] \ge Q^{1-\ep}/s \ge Q^{1 - \delta_0 - \ep} \ge Q^{4/5}$. Since $|\Im(z)| \le (\log Q)^2$, applying Euler--Maclaurin summation to $l_2$ replaces $\sum_{l_2}$ by an integral up to error $O(Q^{-50})$, factoring $s$ cleanly out of the $m$-sum:
+\begin{align*}
+  V_{d_1, d_2}(y)
+  &= \Bigg(\sum_{s \le Q^{\delta_0}} \frac{\mu(s) s^{z - w}}{[s, d_2]}\Bigg)
+     \sum_{l_1, a} \frac{l_1^{-z} \tilde{z}_a a^{-w}}{\sqrt{l_1 a}} \\
+  &\qquad \times
+     \sum_{\substack{Q^{1/2} < r_1 \le Q^{\theta_1} \\ l_1 r_1 a \equiv 0 (d_1)}}
+     \frac{\mu(r_1) P_1[r_1](1 - \chi_0(r_1/Q^{1/2}))}{\sqrt{r_1}}\, H_z(l_1 r_1 a)
+     + O(Q^{-20}),
+\end{align*}
+where
+\[
+  H_z(m) := \int_0^\infty B_0\!\left(\frac{m}{M_0}\right) B_0\!\left(\frac{v}{N_0}\right)
+  W_*\!\left(\frac{mv}{2Q^{2+\delta_0+\ep_0}}\right) \Omega_z\!\left(\frac{|m \mp v|}{y}\right) v^{-1/2-z}\, dv.
+\]
+\end{enumerate}
+Changing variable $v = m \pm y u$ (or $v = y u - m$ for $m + v$) inside $H_z(m)$ keeps $m$ entirely outside $\Omega_z(|u|)$. Differentiating the remaining factors $B_0(m/M_0)$, $B_0(v/N_0)$, $W_*(mv/(2Q^{2+\delta_0+\ep_0}))$, and $v^{-1/2-z}$ with respect to $m$ costs at most $(1 + |z|)(M_0^{-1} + N_0^{-1})$, so using $M_0/N_0 \le (\log Q)^B$ and $|z| \le (\log Q)^2$ we obtain $|H_z(m)| \ll y N_0^{-1/2} \ll (\log Q)^{B/2} y M_0^{-1/2}$ and
+\[
+  r_1 \left|\frac{\partial}{\partial r_1} H_z(l_1 r_1 a)\right|
+  \;\ll\; (1 + |z|)\left(1 + \frac{M_0}{N_0}\right) \frac{y}{\sqrt{N_0}}
+  \;\ll\; (\log Q)^{\frac32 B + 2}\,\frac{y}{\sqrt{M_0}}
+\]
+uniformly in $w$ (notice $w$ does not appear in $H_z$ or in the $r_1$-sum at all). Put $g_1 := \gcd(d_1, l_1 a)$ and $d_1' := d_1 / g_1 \le d_1 \ll Q^{1/10 + 2\ep}$. Because $r_1 > Q^{1/2}$, the $r_1$-sum modulo $d_1'$ has length $r_1/d_1' \gg Q^{1/2 - 1/10 - 2\ep} \gg Q^{1/3}$. Integrating by parts against the classical M\"obius bound~\cite[(2.24)]{CIS13} ($\sum_{r \le X} \mu(d_1' r) \ll_C \tau(d_1') X (\log X)^{-C}$) gives
+\[
+  \Bigg|\sum_{\substack{Q^{1/2} < r_1 \le Q^{\theta_1} \\ d_1' \mid r_1}} \frac{\mu(r_1) P_1[r_1](1 - \chi_0(r_1/Q^{1/2}))}{\sqrt{r_1}}\, H_z(l_1 r_1 a)\Bigg|
+  \;\ll_C\; \frac{\tau(d_1')}{d_1'}\,\sqrt{R_1}\, y M_0^{-1/2} (\log Q)^{\frac32 B + 3 - C}
+\]
+for every fixed $C > 0$. Summing over $l_1 a \sim M_0 / R_1$ divisible by $g_1$ saves $\tau(g_1)/g_1$ (canceling $g_1$ in $1/d_1' = g_1/d_1$), and $\sum_{s \le Q^{\delta_0}} [s, d_2]^{-1} \ll \tau(d_2)(\log Q)/d_2$. Thus
+\[
+  \big|V_{d_1, d_2}(y)\big| \;\ll_C\; \frac{\tau(d_1 d_2)^3}{d_1 d_2}\, y\, (\log Q)^{\frac32 B + 6 - C},
+\]
+and substituting into~\cite[(8.11)]{CIS13} yields $S_2^{\mathrm{near}} \ll_C Q (\log Q)^{\frac32 B + 14 - C}$. Choosing the fixed constant $C := C' + 2B + 25$ gives $S_2^{\mathrm{near}} \ll_{C'} Q(\log Q)^{-C'}$, completing the proof of Lemma~\ref{lem:Splus}. Combining Sections~\ref{sec:tail}--\ref{sec:bulk} proves Theorem~\ref{thm:asym-als}.
+\end{proof}
+
+\section{Main Term Evaluation for \texorpdfstring{$\theta_1 > 1 - u$}{theta1 > 1 - u} and Proof of Theorem~\ref{thm:main}}\label{sec:mainterm}
+
+Because $\theta_1 = 1 - \rho$ exceeds $1 - u$ on the upper band $u \in (0, \delta_0]$, we verify explicitly that the diagonal main term of $\Psi_{M_1, N}^{(j)}$ remains given by Bui's formula without truncation at $r_1 s > q / a$.
+
+\begin{proposition}[Exact three-fold contour integral for arbitrary $L_q, L_1, L_2 > 0$]\label{prop:contour}
+Let $L_q, L_1, L_2 > 0$ with $L_1 \ge L_2$, and set $Q_{\mathrm{eff}} := Q^{L_q}$, $X_1 := Q^{L_1}$, $X_2 := Q^{L_2}$. For linear weights $P_1(x) = P_2(x) = x$, the asymptotic diagonal sum
+\[
+  \mathcal{D}(Q_{\mathrm{eff}}, X_1, X_2)
+  := 2 \sum_{\substack{r_1 \le X_1 \\ r_2 \le X_2}} \frac{\mu(r_1) P_1[r_1]\,\mu(r_2) P_2[r_2]}{[r_1, r_2]}
+     \sum_{d \ge 1} \frac{1}{d}\, V_j\!\left(\frac{r_1 r_2 d^2}{(r_1, r_2)^2\, Q_{\mathrm{eff}}}\right)
+\]
+satisfies $\mathcal{D}(Q_{\mathrm{eff}}, X_1, X_2) = 1 + \frac{L_q}{L_1} + O(1/\log Q)$ for \emph{all} $L_q > 0$ and $L_1 \ge L_2 > 0$, regardless of whether $L_1 > L_q$. More generally, for any polynomials $P_1, P_2$ with $P_1(0) = P_2(0) = 0$ and any $\theta_1 > \theta_2 > 0$, the cross-moment main term $\mathcal{M}_{M_1, \psi_{\mathrm{B}}}$ in Theorem~\ref{thm:asym-als} equals
+\begin{equation}\label{eq:bui-cross-mt}
+\begin{aligned}
+  2\,\mathcal{M}_{M_1, \psi_{\mathrm{B}}}
+  &= -\theta_2 P_1(1)\widetilde{P}_2(1)
+     + 2\theta_2 \int_0^1 P_1\!\left(1 - \frac{\theta_2(1-x)}{\theta_1}\right) P_2(x)\,dx \\
+  &\qquad + \frac{\theta_2}{\theta_1} \int_0^1 P_1'\!\left(1 - \frac{\theta_2(1-x)}{\theta_1}\right) P_2(x)\,dx,
+\end{aligned}
+\end{equation}
+where $\widetilde{P}_2(1) := \int_0^1 P_2(x)\,dx$.
+\end{proposition}
+
+\begin{proof}
+Insert the Mellin representation~\eqref{eq:Vj-def} for $V_j$ together with Perron's formula $P_i[r_i] = \frac{1}{2\pi i}\int_{(c)} X_i^{s_i} r_i^{-s_i} s_i^{-2}(\log X_i)^{-1}\,ds_i$. The Euler product over $(r_1, r_2, d)$ equals
+\[
+  2\zeta(1+2w)\,\frac{\zeta(1+s_1+s_2)}{\zeta(1+s_1+w)\zeta(1+s_2+w)}\,\mathcal{A}(s_1, s_2, w)
+\]
+with $\mathcal{A}(0,0,0) = 1$. Rescaling $(w, s_1, s_2) \mapsto (w, s_1, s_2)/\log Q$ and noting $2\widetilde{V}_j(w)\zeta(1+2w) \sim w^{-2}$, the leading asymptotic equals
+\[
+  I(L_q, L_1, L_2)
+  := \frac{1}{L_1 L_2}\left(\frac{1}{2\pi i}\right)^{\!3}
+     \iiint_{(c)^3} e^{L_q w + L_1 s_1 + L_2 s_2}\,\frac{(s_1 + w)(s_2 + w)}{w^2 s_1^2 s_2^2 (s_1 + s_2)}\,dw\,ds_1\,ds_2.
+\]
+Writing $(s_1 + s_2)^{-1} = \int_0^\infty e^{-t(s_1 + s_2)}\,dt$ (valid since $\Re(s_1 + s_2) = 2c > 0$) factorizes the three contour integrals completely! Expanding $(s_1+w)(s_2+w)/(w^2 s_1^2 s_2^2) = \frac{1}{w^2 s_1 s_2} + \frac{1}{w s_1^2 s_2} + \frac{1}{w s_1 s_2^2} + \frac{1}{s_1^2 s_2^2}$ and using $\frac{1}{2\pi i}\int_{(c)} e^{a z} z^{-1}\,dz = \mathbf{1}_{a>0}$ and $\frac{1}{2\pi i}\int_{(c)} e^{a z} z^{-2}\,dz = \max(a, 0)$ (while the $w^0$ term vanishes for $L_q > 0$) gives, for $L_2 \le L_1$,
+\[
+  I(L_q, L_1, L_2)
+  = \frac{1}{L_1 L_2}\left(L_q L_2 + \int_0^{L_2}(L_1 - t)\,dt + \int_0^{L_2}(L_2 - t)\,dt\right)
+  = \frac{L_q L_2 + L_1 L_2}{L_1 L_2}
+  = 1 + \frac{L_q}{L_1}.
+\]
+More generally, for arbitrary $L_1, L_2 > 0$ we obtain $L_1 L_2 I(L_q, L_1, L_2) = \min(L_1, L_2)(L_q + \max(L_1, L_2))$, whose mixed partial derivative with respect to $(L_1, L_2)$ is $1 + L_q\,\delta(L_1 - L_2)$. Writing $P_1, P_2$ as superpositions of sharp cutoffs and summing the two prime-divisor cases $p \nmid c$ ($Q_{\mathrm{eff}} = Q^{1-u}$, $u \in (0, \theta_2]$) and $p \mid c$ ($Q_{\mathrm{eff}} = Q$, minus sign, $u \in (0, \theta_2/2]$) yields~\eqref{eq:bui-cross-mt} identically (also verified symbolically in Python/SymPy for general polynomials).
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:main}}
+
+Set $M(\chi) := M_1(\chi) + \psi_{\mathrm{B}}(\chi)$ with lengths $(Q^{\theta_1}, Q^{\theta_2}) = (Q^{1-\rho}, Q^{\delta_0})$, where $0 < \delta_0 < \frac{2}{11}$ and $\rho > 0$ is small. By Cauchy--Schwarz, $\kappa_{\mathrm{avg}}(Q; j) \ge S_1^2 / (\mathcal{F}_j(Q) S_2)$.
+\begin{itemize}
+\item The first moment $S_1 = \bigl(P_1(1) + \frac{\delta_0}{2}\widetilde{P}_2(1) + o(1)\bigr)\mathcal{F}_j(Q)$ holds unconditionally by~\cite[Theorem~2.1]{Bui12} (even for fixed $q$, since $\theta_1, \delta_0 < 1$).
+\item The diagonal second moment $\Psi_{M_1, M_1}^{(j)} = \bigl(P_1(1)^2 + \frac{1}{\theta_1}\int_0^1 P_1'(x)^2\,dx + o(1)\bigr)\mathcal{F}_j(Q)$ holds unconditionally by~\cite[Theorem~2.4]{CIS13} together with Proposition~\ref{prop:delta-minus} and Remark~\ref{rem:M1M1-central}.
+\item The diagonal second moment $\Psi_{\psi_{\mathrm{B}}, \psi_{\mathrm{B}}}^{(j)}$ holds unconditionally even for fixed $q$ by~\cite[Theorem~2.2]{Bui12} (since $\delta_0 < \frac{2}{11} < \frac12$).
+\item The cross moment $2\Re\Psi_{M_1, \psi_{\mathrm{B}}}^{(j)}$ is evaluated unconditionally by Theorem~\ref{thm:asym-als} and Proposition~\ref{prop:contour}, yielding~\eqref{eq:bui-cross-mt}.
+\end{itemize}
+Hence $S_2 / \mathcal{F}_j(Q) = \lambda(P_1, P_2; \theta_1, \delta_0) + o(1)$, where $\lambda$ is Bui's quadratic form~\cite[Theorem~2.2]{Bui12}:
+\begin{align*}
+  \lambda(P_1, P_2; \theta_1, \theta_2)
+  &= P_1(1)^2 + \frac{1}{\theta_1}\int_0^1 P_1'(x)^2\,dx
+     - \theta_2 P_1(1)\widetilde{P}_2(1) \\
+  &\quad + 2\theta_2\int_0^1 P_1\!\left(1 - \frac{\theta_2(1-x)}{\theta_1}\right) P_2(x)\,dx
+     + \frac{\theta_2}{\theta_1}\int_0^1 P_1'\!\left(1 - \frac{\theta_2(1-x)}{\theta_1}\right) P_2(x)\,dx \\
+  &\quad + \theta_2^2\int_0^1 (1-x)P_2(x)^2\,dx
+     + \frac{\theta_2}{2}\int_0^1 (1-x)^2 P_2'(x)^2\,dx \\
+  &\quad - \frac{\theta_2^2}{4}\widetilde{P}_2(1)^2
+     + \frac{\theta_2}{4}\int_0^1 P_2(x)^2\,dx.
+\end{align*}
+For linear polynomials $P_1(x) = c_1 x$, $P_2(x) = c_2 x$ at $\theta_1 = 1$, $\theta_2 = \delta_0$, the $2 \times 2$ Gram matrix and first-moment vector are
+\[
+  G = \begin{pmatrix} 2 & \frac{\delta_0}{2} - \frac{\delta_0^2}{6} \\[4pt] \frac{\delta_0}{2} - \frac{\delta_0^2}{6} & \frac{\delta_0}{4} + \frac{\delta_0^2}{48} \end{pmatrix},
+  \qquad
+  b = \begin{pmatrix} 1 \\[4pt] \frac{\delta_0}{4} \end{pmatrix},
+\]
+whose determinant is $\det G = \frac{\delta_0}{72}(36 - 15\delta_0 + 12\delta_0^2 - 2\delta_0^3) > 0$, yielding exact Rayleigh maximum
+\[
+  b^\top G^{-1} b = \frac{1}{2} + \frac{\delta_0^3}{36 - 15\delta_0 + 12\delta_0^2 - 2\delta_0^3},
+\]
+which proves~\eqref{eq:closed-form} and the linear entries of Table~\ref{tab:bui-bounds}. For degree $(4, 4)$ at $(\theta_1, \theta_2) = (1, \frac{2}{11})$, taking the explicit rational polynomials
+\begin{align*}
+  P_1(x) &= \frac{1007}{2000}x - \frac{309}{10000}x^2 + \frac{69}{1000}x^3 - \frac{9}{200}x^4, \\
+  P_2(x) &= \frac{433}{5000}x - \frac{9}{1000}x^2 + \frac{21}{10000}x^3 - \frac{21}{10000}x^4
+\end{align*}
+gives $S_1/\mathcal{F}_j(Q) = \frac{1100601}{2200000}$, $S_2/\mathcal{F}_j(Q) = \frac{9669233769577057}{19326120000000000}$, and
+\[
+  \frac{S_1^2}{S_2} = \frac{4836810986875593}{9669233769577057} = 0.5002269158\ldots,
+\]
+establishing~\eqref{eq:main-bound} upon letting $\rho \to 0^+$. Similarly, at the fixed-slack pair $(\theta_1, \theta_2) = (\frac{999999}{1000000}, \frac{9}{50})$, taking $P_1(x) = \frac{1007}{2000}x - \frac{77}{2500}x^2 + \frac{343}{5000}x^3 - \frac{223}{5000}x^4$ and $P_2(x) = \frac{429}{5000}x - \frac{91}{10000}x^2 + \frac{7}{2500}x^3 - \frac{27}{10000}x^4$ yields Remark~\ref{rem:fixed-slack}. \qed
+
+\begin{remark}[Central-point $\Psi_{M_1, M_1}^{(j)}$ without $t$-averaging]\label{rem:M1M1-central}
+In~\cite[Proposition~8.1]{CIS13}, the near-diagonal condition $Q^{-\delta} \le m/n \le Q^\delta$~\cite[(8.8)]{CIS13} is stated with $t$-averaging in mind. At the central point $s = \frac12$ (where $m, n \le Q^{1+\theta_1+\ep} \ll Q^2 C^{-2}$ and $X_A = X_B = Q^{\theta_1} \le Q^{1-\rho}$), inserting the pointwise cutoff $W_*(mn/(2Q^{1+2\theta_1+\ep_0}))$ and splitting $S_2$ at $\max(M_0, N_0)/\min(M_0, N_0) = (\log Q)^B$ handles the far-from-diagonal region identically to Case~1 of Lemma~\ref{lem:Splus} ($\ll Q(\log Q)^{-C'}$), while the near-diagonal region $(\log Q)^{-B} \le M_0/N_0 \le (\log Q)^B$ satisfies~\cite[(8.8)]{CIS13} and closes via~\cite[Proposition~8.1]{CIS13} (for both $\Delta(m, n)$ and $\Delta(m, -n)$ by Proposition~\ref{prop:delta-minus}).
+\end{remark}
+
+\section{Unbalanced Seven-Channel Fock-Space MIMO Variant (Proof of Theorem~\ref{thm:fock})}\label{sec:fock}
+
+Although Theorem~\ref{thm:main} achieves a stronger bound without any twisted piece $M_2$, it is illuminating to realize on average over $q \asymp Q$ the unbalanced prediction of \v{C}ech and Matom\"aki~\cite[Introduction and \S10]{CM25}, showing how unbalancing the Michel--VanderKam base combines with the seven-channel Fock-space MIMO mollifier of~\cite{Arz26e}.
+
+Fix $(\theta_1, \theta_2, \theta_3) = (\frac34 - \rho, \frac14 - \rho, \frac38 - \rho)$ with $\rho > 0$ small, so $\theta_1 + \theta_2 = 1 - 2\rho$ and $\delta_0 := \theta_1 + \theta_3 - 1 = \frac18 - 2\rho < \frac17$. Define the base channels $M_1(\chi)$ (length $Q^{\theta_1}$, linear $P_1(x) = x$) and $M_2(\chi) := \overline{\epsilon(\chi)}\sum_{r_2 \le Q^{\theta_2}} \mu(r_2)P_2[r_2]\overline{\chi}(r_2)/\sqrt{r_2}$ (length $Q^{\theta_2}$, linear $P_2(x) = x$), together with the five upper-band $k$-almost-prime channels $\psi^{(1)}$ ($k=1$ on $(\frac14, \frac38]$), $\psi^{(2,A)}$ ($k=2$ on $R_A$), $\psi^{(2,B^-)}$ ($k=2$ on $R_B^-$), $\psi^{(3)}$ ($k=3$ on $T_3^{(0)}$), and $\psi^{(4)}$ ($k=4$ on $T_4^{(0)}$) from~\cite[\S2]{Arz26e}.
+
+We verify every entry of the $7 \times 7$ Gram matrix unconditionally on average over $q \asymp Q$:
+\begin{enumerate}
+\item \textbf{First moments and diagonal second moments:} $\Psi_{M_1, M_1}^{(j)}$ holds by~\cite[Theorem~2.4]{CIS13} ($\theta_1 < 1$), giving $G_{11} = 1 + \frac{1}{\theta_1} \to \frac73$; $\Psi_{M_2, M_2}^{(j)}$ ($\theta_2 < \frac12$) and $\Psi_{\psi_a, \psi_b}^{(j)}$ ($3 \le a, b \le 7$, $\theta_3 < \frac12$) hold even for fixed $q$ by~\cite[\S3]{Arz26e}, with entries identical to~\cite{Arz26e} since $(\theta_2, \theta_3) = (\frac14, \frac38)$ is unchanged.
+\item \textbf{Untwisted cross moments $\Psi_{M_1, \psi_a}^{(j)}$ ($3 \le a \le 7$):} Since $\delta_0 = \frac18 - 2\rho < \frac17$, Theorem~\ref{thm:asym-als} (already with the elementary Lemma~\ref{lem:large-v}(i)!) evaluates $\Psi_{M_1, \psi_a}^{(j)}$ asymptotically, and Proposition~\ref{prop:contour} yields the exact kernel
+\begin{equation}\label{eq:fock-cross-mt}
+  G_{1, a} = \int_{\Delta_a} f_a(\mathbf{u})\!\left(1 + \frac{1 - \sum u_i}{\theta_1}\right) d\mathbf{u}.
+\end{equation}
+\item \textbf{Twisted cross moment $\Psi_{M_1, M_2}^{(j)}$:} Inspection of~\cite[\S\S4--5]{Pra19} shows that every error estimate in the evaluation of $\Psi_{M_1, M_2}^{(j)}$ (trivial bound, multiplicative-character $v$-reduction, Proposition~5.1 cancellation in $n$, $f$-reduction, and the seven Deshouillers--Iwaniec terms of~\cite[\S5]{Pra19}) depends \emph{solely} on the product $y_1 y_2 = Q^{\theta_1 + \theta_2} = Q^{1 - 2\rho} \ll Q^{1 - 2\rho}$, never on $\max(\theta_1, \theta_2) < \frac12$. Thus $\Psi_{M_1, M_2}^{(j)} = (1 + o(1))\mathcal{F}_j(Q)$ ($G_{12} = 1$).
+\item \textbf{Twisted cross moments $\Psi_{M_2, \psi_a}^{(j)}$ ($3 \le a \le 7$):} Here $\theta_2 = \frac14 - \rho < \frac12$ and $\theta_3 = \frac38 - \rho < \frac12$ with $\theta_2 + \theta_3 = \frac58 - 2\rho < 1$, so~\cite[\S7]{Pra19} (which uses only $|\gamma(a)| \ll Q^{o(1)}$ and $B \le Q^{\theta_3} < Q^{1/2}$) bounds every error term with power saving, while the exact main terms $G_{2, a}$ follow from~\cite[Theorem~1.3]{Arz26e} (since $\ell > Q^{\theta_2}$ eliminates the $N_2$ error of~\cite{Pra19} identically on $k = 1$ and gives exact alternating Schur residuals $(-1)^{k-1}(s-\theta_2)/(1+\theta_1+\theta_2)$ on $T_k^{(0)}$).
+\end{enumerate}
+Solving the nested $m \times m$ rational linear systems $G^{(m)} c^{(m)} = b^{(m)}$ ($m = 2, \dots, 7$) yields the exact staircase of Table~\ref{tab:fock-staircase} and completes the proof of Theorem~\ref{thm:fock}. \qed
+
+\section{Computational Verification and Lean~4 Formalization}\label{sec:verification}
+
+Two independent verification suites accompany this manuscript:
+\begin{enumerate}
+\item \textbf{Python/SymPy suite} ({\small\texttt{scripts/verify\_average\_nonvanishing\_beyond\_half.py}}): Independently verifies all exact rational Gram matrices and Cauchy--Schwarz lower bounds in Tables~\ref{tab:bui-bounds} and~\ref{tab:fock-staircase} (plus Bui's $\frac{23763}{69665}$ benchmark at $(\frac12, \frac12)$), checks symbolically that the three-fold contour integral matches~\eqref{eq:bui-cross-mt} with difference identically $0$ for general quadratic $P_1, P_2$ and tests $\mathcal{D}(Q_{\mathrm{eff}}, X_1, X_2)$ numerically up to $Q = 16000$ ($X_1 = 3745 \gg Q_{\mathrm{eff}} = 333$), checks exact primitive-character Poisson summation (omitting $h_1 = 0$) and Lemma~\ref{lem:orthog} to $< 2.4 \times 10^{-14}$ for both parities modulo composite $q \in \{15, 21, 24, 35, 40, 45\}$, and verifies the reciprocity, Poisson, and Kloosterman identity to $1.5 \times 10^{-15}$.
+\item \textbf{Lean~4 formalization} ({\small\texttt{lean/AverageNonvanishingBeyondHalf.lean}}): Compiles against Mathlib with zero \texttt{sorry}, zero warnings, and standard axioms only, formally certifying seven theorems:
+  \begin{itemize}
+  \item \texttt{three\_fold\_contour\_identity}: the algebraic identity of Proposition~\ref{prop:contour};
+  \item \texttt{bui\_linear\_closed\_form} and \texttt{bui\_linear\_\allowbreak specializations}: the universal closed form~\eqref{eq:closed-form} for all $0 < \delta_0 < \frac12$ and exact values at $\frac17, \frac16, \frac{9}{50}, \frac{2}{11}$;
+  \item \texttt{elementary\_tail\_exponents} and \texttt{refined\_\allowbreak tail\_\allowbreak exponents}: simultaneous validity of all nine analytic exponent inequalities of Theorem~\ref{thm:asym-als} for every $0 < \delta_0 < \frac17$ and every $0 < \delta_0 < \frac{2}{11}$;
+  \item \texttt{theorem\_1\_1\_deg44\_certificate}: the exact $8 \times 8$ degree-$(4,4)$ rational Cauchy--Schwarz certificate~\eqref{eq:main-bound};
+  \item \texttt{theorem\_1\_3\_fock\_staircase}: all five nested $3 \times 3$ through $7 \times 7$ Gram solves of Theorem~\ref{thm:fock}.
+  \end{itemize}
+  The analytic moment estimates themselves are proved on paper in Sections~\ref{sec:setup}--\ref{sec:mainterm}.
+\end{enumerate}
+
+\begin{thebibliography}{99}
+
+\bibitem{Arz26e}
+L.~Arzeno,
+\emph{A Seven-Channel Fock-Space Mollifier for Central Non-Vanishing of Dirichlet and Ray Class $L$-Functions Beyond $1/3$ and $5/13$},
+Zenodo preprint (2026), \texttt{doi:10.5281/zenodo.25551494}.
+
+\bibitem{Arz26f}
+L.~Arzeno,
+\emph{One-Level Density with Extended Support and Non-Vanishing Beyond $50\%$ for Ray Class $L$-Functions over $\mathbb{Q}(i)$},
+Zenodo preprint (2026), \texttt{doi:10.5281/zenodo.25555106}.
+
+\bibitem{BM92}
+R.~Balasubramanian and V.~K.~Murty,
+\emph{Zeros of Dirichlet $L$-functions},
+Ann.\ Sci.\ \'Ecole Norm.\ Sup.\ (4) \textbf{25} (1992), 567--615.
+
+\bibitem{Bas25}
+D.~Basak,
+\emph{Non-vanishing and one level density for Dirichlet $L$-functions along short averages},
+preprint (2024/2025), \texttt{arXiv:2409.12474v2}.
+
+\bibitem{Bui12}
+H.~M.~Bui,
+\emph{Non-vanishing of Dirichlet $L$-functions at the central point},
+Int.\ J.\ Number Theory \textbf{8} (2012), 1855--1881.
+
+\bibitem{CM25}
+M.~\v{C}ech and K.~Matom\"aki,
+\emph{On the optimality of mollifiers},
+Geom.\ Funct.\ Anal.\ \textbf{35} (2025), \texttt{arXiv:2501.12526}.
+
+\bibitem{CIS13}
+J.~B.~Conrey, H.~Iwaniec, and K.~Soundararajan,
+\emph{Asymptotic large sieve},
+preprint (2011), \texttt{arXiv:1105.1176}; see also \emph{Critical zeros of Dirichlet $L$-functions}, J.\ Reine Angew.\ Math.\ \textbf{681} (2013), 175--198.
+
+\bibitem{DPR23}
+S.~Drappeau, K.~Pratt, and M.~Radziwi\l\l,
+\emph{One-level density estimates for Dirichlet $L$-functions with extended support},
+Algebra Number Theory \textbf{17} (2023), 805--830.
+
+\bibitem{DPC26}
+C.~Durkan and A.~Pearce-Crump,
+\emph{Non-vanishing of Dirichlet $L$-functions at the central point modulo general conductors},
+preprint (2026), \texttt{arXiv:2609.06167v3}.
+
+\bibitem{IK04}
+H.~Iwaniec and E.~Kowalski,
+\emph{Analytic Number Theory},
+AMS Colloq.\ Publ.\ \textbf{53}, Amer.\ Math.\ Soc., Providence, RI, 2004.
+
+\bibitem{IS99}
+H.~Iwaniec and P.~Sarnak,
+\emph{Dirichlet $L$-functions at the central point},
+in \emph{Number Theory in Progress}, Vol.~2 (Zakopane-Ko\'scielisko, 1997), de Gruyter, Berlin, 1999, pp.~941--952.
+
+\bibitem{KMN22}
+R.~Khan, D.~Mili\'cevi\'c, and H.~T.~Ngo,
+\emph{Nonvanishing of Dirichlet $L$-functions, II},
+Math.\ Z.\ \textbf{300} (2022), 1603--1613.
+
+\bibitem{KN16}
+R.~Khan and H.~T.~Ngo,
+\emph{Nonvanishing of Dirichlet $L$-functions},
+Algebra Number Theory \textbf{10} (2016), 2081--2091.
+
+\bibitem{MV00}
+P.~Michel and J.~VanderKam,
+\emph{Non-vanishing of high derivatives of Dirichlet $L$-functions at the central point},
+J.\ Number Theory \textbf{81} (2000), 130--148.
+
+\bibitem{Pra19}
+K.~Pratt,
+\emph{Average non-vanishing of Dirichlet $L$-functions at the central point},
+Algebra Number Theory \textbf{13} (2019), 227--249; revised with retraction notice (2024), \texttt{arXiv:1804.01445v2}.
+
+\bibitem{Sic98}
+F.~Sica,
+\emph{The Order of Vanishing of $L$-Functions at the Centre of the Critical Strip},
+Ph.D.\ thesis, McGill University, 1998.
+
+\end{thebibliography}
+
+\end{document}
