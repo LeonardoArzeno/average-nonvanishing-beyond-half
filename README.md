@@ -1,7 +1,10 @@
 # Unconditional Average Non-Vanishing Beyond 50% for Dirichlet $L$-Functions at the Central Point
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25574550.svg)](https://doi.org/10.5281/zenodo.25574550)
+
 **Author:** Leonardo Arzeno ([ORCID: 0009-0006-0536-4673](https://orcid.org/0009-0006-0536-4673))  
 **Date:** December 23, 2026  
+**Zenodo:** [10.5281/zenodo.25574550](https://doi.org/10.5281/zenodo.25574550) (v1.0.0)  
 **MSC 2020:** Primary 11M06, 11M20; Secondary 11L05, 11N36
 
 ## Main Unconditional Results
